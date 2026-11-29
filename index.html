@@ -112,7 +112,7 @@
   <button type="button" class="clear-btn" onclick="clearSearch()">×</button>
 </div>
 
-<div id="mainCard">読み込み中...</div>
+<div id="mainCard"></div>
 
 <div class="footer-bar">
   <div id="statusTxt" class="status-txt">データ確認中...</div>
@@ -341,7 +341,7 @@ function safeSetJson(key, val) {
 }
 
 let DB = FALLBACK_DB;
-let currentId = "sableye";
+let currentId = null;
 let isLoading = false;
 let historyIds = safeGetJson(HIST_KEY, []);
 if (!Array.isArray(historyIds)) historyIds = [];
@@ -805,10 +805,16 @@ function initAfterLoad(statusPrefix = "オフライン対応", isErr = false) {
   const st = document.getElementById("statusTxt");
   st.textContent = isErr ? statusPrefix : `${statusPrefix} (${DB.pokes.length}種 / 更新:${DB.updated})`;
 
-  if (!validIds.has(currentId)) {
-    currentId = (DB.pokes.find(p => p.id === "sableye") || DB.pokes[0]).id;
+  if (currentId && !validIds.has(currentId)) {
+    currentId = null;
   }
-  selectPoke(currentId, false);
+  if (currentId) {
+    selectPoke(currentId, false);
+  } else {
+    searchInput.value = "";
+    renderHistory();
+    renderMain();
+  }
 }
 
 const searchInput = document.getElementById("searchInput");
@@ -836,7 +842,7 @@ searchInput.addEventListener("keydown", (e) => {
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".top-bar")) {
     dropdown.style.display = "none";
-    const cur = DB.pokes.find(x => x.id === currentId);
+    const cur = currentId ? DB.pokes.find(x => x.id === currentId) : null;
     if (cur && !searchInput.value) searchInput.value = cur.n;
   }
 });
@@ -856,7 +862,7 @@ function clearSearch() {
     dropdown.style.display = "block";
   } else {
     dropdown.style.display = "none";
-    const cur = DB.pokes.find(x => x.id === currentId);
+    const cur = currentId ? DB.pokes.find(x => x.id === currentId) : null;
     if (cur) searchInput.value = cur.n;
     searchInput.blur();
   }
@@ -951,8 +957,11 @@ function formatChargeNameHtml(c) {
 }
 
 function renderMain() {
-  const p = DB.pokes.find(x => x.id === currentId);
-  if (!p) return;
+  const p = currentId ? DB.pokes.find(x => x.id === currentId) : null;
+  if (!p) {
+    document.getElementById("mainCard").innerHTML = "";
+    return;
+  }
 
   const fastGroups = getMainFastGroups(p);
   const chargeGroups = getMainChargedGroups(p);
