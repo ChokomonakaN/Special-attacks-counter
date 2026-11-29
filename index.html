@@ -3,126 +3,126 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>GBL 爆速技カウント</title>
+<title>技カウント表</title>
 <link rel="manifest" href="manifest.json">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #121417; color: #f5f5f5; padding: 8px; font-size: 13px; padding-bottom: 24px; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: #fff; color: #222; padding: 8px; font-size: 13px; padding-bottom: 24px; }
+
+  /* 2x2 履歴バー（SCP計算機と統一） */
+  .hist-bar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 4px; scrollbar-width: none; user-select: none; }
+  .hist-bar::-webkit-scrollbar { display: none; }
+  .hist-item { width: 28px; height: 28px; flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; align-items: center; justify-items: center; font-size: 10px; font-weight: bold; line-height: 1; color: #555; background: #f2f2f2; border-radius: 4px; cursor: pointer; letter-spacing: -1px; }
+  .hist-item.active { color: #d32f2f; background: #fdecea; box-shadow: inset 0 0 0 1px #e07a72; }
+  .hist-item .hist-tag { background: #1976d2; color: #fff; border-radius: 2px; width: 12px; height: 12px; display: flex; align-items: center; justify-content: center; font-size: 9px; letter-spacing: 0; }
 
   /* 検索バー */
-  .search-wrap { position: relative; margin-bottom: 7px; }
-  .search-input { width: 100%; height: 42px; padding: 0 38px 0 12px; font-size: 16px; font-weight: bold; border: 2px solid #374151; border-radius: 8px; background: #1f242b; color: #fff; }
-  .search-input:focus { outline: none; border-color: #38bdf8; }
-  .clear-btn { position: absolute; right: 5px; top: 5px; width: 32px; height: 32px; border: none; border-radius: 6px; background: #374151; color: #ddd; font-size: 16px; font-weight: bold; cursor: pointer; }
-  .dropdown { display: none; position: absolute; top: 44px; left: 0; right: 0; max-height: 300px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #1f242b; border: 2px solid #38bdf8; border-radius: 8px; z-index: 100; box-shadow: 0 8px 20px rgba(0,0,0,0.65); }
-  .dd-item { padding: 11px 12px; font-size: 15px; border-bottom: 1px solid #2d343e; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
-  .dd-item:active { background: #2b3544; }
-  .dd-sub { font-size: 11px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48%; }
+  .top-bar { display: flex; gap: 5px; margin-bottom: 10px; }
+  .search-wrap { position: relative; flex: 1; min-width: 0; }
+  .search-input { width: 100%; height: 42px; padding: 0 10px; font-size: 16px; font-weight: bold; border: 2px solid #ccc; border-radius: 6px; background: #f9f9f9; color: #222; }
+  .search-input:focus { outline: none; border-color: #666; background: #fff; }
+  .clear-btn { width: 42px; height: 42px; flex-shrink: 0; border: 2px solid #ccc; border-radius: 6px; background: #f9f9f9; color: #666; font-size: 18px; font-weight: bold; cursor: pointer; }
+  .clear-btn:active { background: #e8e8e8; color: #222; }
+  .dropdown { display: none; position: absolute; top: 44px; left: 0; width: calc(100vw - 16px); max-height: 300px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #fff; border: 2px solid #666; border-radius: 6px; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .dd-item { padding: 11px 12px; font-size: 15px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
+  .dd-item:active { background: #f2f2f2; }
+  .dd-sub { font-size: 11px; color: #777; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48%; }
 
-  /* 2x2 履歴バー */
-  .hist-bar { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 7px; scrollbar-width: none; }
-  .hist-bar::-webkit-scrollbar { display: none; }
-  .hist-item { flex: 0 0 42px; height: 42px; background: #1f242b; border: 1.5px solid #374151; border-radius: 7px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; font-size: 13px; font-weight: bold; line-height: 1.05; color: #e5e7eb; cursor: pointer; padding: 2px; }
-  .hist-item.active { border-color: #38bdf8; background: #172a3a; }
-  .hist-item .hist-tag { color: #38bdf8; }
+  /* メイン表示（フラット・罫線ベース） */
+  .poke-header { font-size: 17px; font-weight: bold; padding: 4px 2px 8px; border-bottom: 2px solid #333; margin-bottom: 8px; }
 
-  /* メイン表示カード */
-  .main-card { background: #1e232a; border: 1px solid #323a45; border-radius: 10px; padding: 10px; }
-  .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding-bottom: 7px; border-bottom: 1px solid #2d343e; }
-  .poke-title { font-size: 20px; font-weight: 800; color: #fff; }
+  /* 技1一覧テーブル風 */
+  .fast-table { border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; margin-bottom: 10px; background: #fafafa; }
+  .fast-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 6px; border-bottom: 1px solid #eaeaea; }
+  .fast-row:last-child { border-bottom: none; }
+  .fast-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .turn-badge { width: 22px; height: 22px; border-radius: 4px; color: #fff; font-weight: bold; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .fast-names { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-width: 0; }
+  .fast-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: bold; color: #222; }
+  .type-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .fast-stats { font-size: 11.5px; color: #555; white-space: nowrap; flex-shrink: 0; }
+  .fast-stats b { color: #111; }
 
-  /* 技1まとめエリア */
-  .fast-summary { background: #14181d; border-radius: 8px; padding: 6px 8px; margin-bottom: 10px; border-left: 4px solid #38bdf8; }
-  .fast-sum-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 2px; border-bottom: 1px solid #232932; }
-  .fast-sum-row:last-child { border-bottom: none; }
-  .fast-sum-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
-  .turn-badge { width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .fast-names { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; min-width: 0; }
-  .fast-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: bold; color: #fff; }
-  .type-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-  .fast-stats { font-size: 11.5px; color: #cbd5e1; white-space: nowrap; flex-shrink: 0; text-align: right; }
-  .fast-stats .ept { color: #38bdf8; font-weight: bold; }
-
-  /* ゲージ技カード（消費エナジーごとにくくる） */
-  .charge-card { background: #262c35; border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
-  .charge-card:last-child { margin-bottom: 0; }
-  .charge-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 6px; border-bottom: 1px solid #323a46; background: #2b323d; }
+  /* ゲージ技ブロック */
+  .charge-sec { border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px; overflow: hidden; }
+  .charge-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; background: #f3f3f3; border-bottom: 1px solid #e0e0e0; }
   .charge-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: 1; min-width: 0; }
-  .charge-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 14.5px; font-weight: bold; color: #fff; }
-  .plus-mark { color: #fbbf24; font-weight: 900; }
-  .mega-tag { font-size: 10px; font-weight: 800; color: #111; background: #fbbf24; padding: 1px 4px; border-radius: 3px; line-height: 1.2; }
-  .charge-cost { font-size: 11.5px; font-weight: bold; color: #9ca3af; white-space: nowrap; flex-shrink: 0; }
+  .charge-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: bold; color: #222; }
+  .plus-mark { color: #d32f2f; font-weight: 900; }
+  .mega-tag { font-size: 10px; font-weight: bold; color: #fff; background: #d32f2f; padding: 1px 4px; border-radius: 3px; }
+  .charge-cost { font-size: 11.5px; color: #555; white-space: nowrap; flex-shrink: 0; }
 
-  /* ゲージ技カード内の各技1カウント行 */
-  .cnt-row-wrap { border-bottom: 1px solid #313844; }
+  /* カウント行 */
+  .cnt-row-wrap { border-bottom: 1px solid #eee; }
   .cnt-row-wrap:last-child { border-bottom: none; }
-  .cnt-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; }
-  .cnt-row:active { background: #313946; }
-  .fast-col { width: 88px; flex-shrink: 0; font-size: 12px; font-weight: bold; color: #d1d5db; line-height: 1.25; word-break: break-all; }
-  .cnt-circle { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 900; color: #fff; flex-shrink: 0; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
-  .cnt-circle.lg { width: 42px; height: 42px; font-size: 22px; }
-  .move-seq { flex: 1; font-size: 15px; font-weight: 700; color: #e2e8f0; letter-spacing: 0.3px; white-space: nowrap; }
-  .move-seq .minus { color: #38bdf8; }
-  .rem-badge { font-size: 11px; color: #fbbf24; background: #1a1f26; padding: 2px 6px; border-radius: 4px; flex-shrink: 0; }
+  .cnt-row { display: flex; align-items: center; gap: 8px; padding: 8px; background: #fff; cursor: pointer; }
+  .cnt-row:active { background: #f5f5f5; }
+  .fast-col { width: 86px; flex-shrink: 0; font-size: 12px; font-weight: bold; color: #444; line-height: 1.25; word-break: break-all; }
+  .cnt-num { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .cnt-num.lg { width: 38px; height: 38px; font-size: 20px; }
+  .move-seq { flex: 1; font-size: 15px; font-weight: bold; color: #222; letter-spacing: 0.3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .move-seq .minus { color: #d32f2f; }
+  .rem-txt { font-size: 11.5px; color: #666; white-space: nowrap; flex-shrink: 0; }
 
-  /* タップ展開：撃ったあと次の技まで */
-  .followup-box { display: none; background: #181d23; border-top: 1px solid #323a45; padding: 8px 10px; font-size: 12px; }
+  /* タップ展開：追撃計算 */
+  .followup-box { display: none; background: #f9f9f9; border-top: 1px dashed #ddd; padding: 7px 10px; font-size: 12px; }
   .followup-box.open { display: block; }
-  .fu-title { color: #fbbf24; font-weight: bold; margin-bottom: 5px; font-size: 11.5px; }
-  .fu-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px dashed #2b313a; }
+  .fu-title { color: #555; font-weight: bold; margin-bottom: 4px; font-size: 11.5px; }
+  .fu-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid #eee; }
   .fu-row:last-child { border-bottom: none; }
-  .fu-left { color: #e5e7eb; min-width: 0; }
-  .fu-right { font-weight: bold; color: #fff; white-space: nowrap; flex-shrink: 0; }
-  .fu-rem { font-size: 11px; color: #9ca3af; font-weight: normal; margin-left: 5px; }
+  .fu-left { color: #333; min-width: 0; }
+  .fu-right { font-weight: bold; color: #111; white-space: nowrap; flex-shrink: 0; }
+  .fu-rem { font-size: 11px; color: #777; font-weight: normal; margin-left: 5px; }
 
-  /* 下部ユーティリティ */
-  .footer-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; }
-  .status-txt { font-size: 11px; color: #6b7280; }
-  .sub-btn { background: #1f242b; border: 1px solid #374151; color: #9ca3af; padding: 5px 10px; border-radius: 6px; font-size: 11.5px; cursor: pointer; flex-shrink: 0; }
+  /* 下部バー */
+  .footer-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 8px; border-top: 1px solid #eee; gap: 8px; }
+  .status-txt { font-size: 11px; color: #888; }
+  .sub-btn { background: #f5f5f5; border: 1px solid #ccc; color: #444; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
 
   /* タイプカラー */
-  .t-normal   { background: #9099a1; }
-  .t-fire     { background: #ff9c54; }
-  .t-water    { background: #4d90d5; }
-  .t-electric { background: #e5c531; color: #111 !important; text-shadow: none !important; }
-  .t-grass    { background: #63bb5b; }
-  .t-ice      { background: #74cec0; color: #111 !important; text-shadow: none !important; }
-  .t-fighting { background: #ce4069; }
-  .t-poison   { background: #ab6ac8; }
-  .t-ground   { background: #d97746; }
-  .t-flying   { background: #8fa8dd; }
-  .t-psychic  { background: #f97176; }
-  .t-bug      { background: #90c12c; }
-  .t-rock     { background: #c7b78b; color: #111 !important; text-shadow: none !important; }
-  .t-ghost    { background: #5269ac; }
-  .t-dragon   { background: #0a6dc4; }
-  .t-dark     { background: #5a5366; }
-  .t-steel    { background: #5a8ea1; }
-  .t-fairy    { background: #ec8fe6; color: #111 !important; text-shadow: none !important; }
+  .t-normal   { background: #8c959d; }
+  .t-fire     { background: #f08030; }
+  .t-water    { background: #3b82d6; }
+  .t-electric { background: #d4b115; }
+  .t-grass    { background: #4ea847; }
+  .t-ice      { background: #4bb8ad; }
+  .t-fighting { background: #c93b5b; }
+  .t-poison   { background: #9b59b6; }
+  .t-ground   { background: #c96f3b; }
+  .t-flying   { background: #7792cf; }
+  .t-psychic  { background: #e85a68; }
+  .t-bug      { background: #81ad24; }
+  .t-rock     { background: #a89867; }
+  .t-ghost    { background: #5865a8; }
+  .t-dragon   { background: #1e6bc4; }
+  .t-dark     { background: #574f63; }
+  .t-steel    { background: #5a8799; }
+  .t-fairy    { background: #d977cc; }
 </style>
 </head>
 <body>
 
-<div class="search-wrap">
-  <input type="text" id="searchInput" class="search-input" placeholder="ポケモンを選択" autocomplete="off">
-  <button class="clear-btn" onclick="clearSearch()">×</button>
-  <div id="dropdown" class="dropdown"></div>
-</div>
-
 <div class="hist-bar" id="histBar"></div>
 
-<div id="mainCard" class="main-card">読み込み中...</div>
+<div class="top-bar">
+  <div class="search-wrap">
+    <input type="text" id="searchInput" class="search-input" placeholder="ポケモンを選択" autocomplete="off">
+    <div id="dropdown" class="dropdown"></div>
+  </div>
+  <button type="button" class="clear-btn" onclick="clearSearch()">×</button>
+</div>
+
+<div id="mainCard">読み込み中...</div>
 
 <div class="footer-bar">
   <div id="statusTxt" class="status-txt">データ確認中...</div>
-  <button class="sub-btn" onclick="loadDatabase(true)">最新データ更新</button>
+  <button type="button" class="sub-btn" onclick="loadDatabase(true)">最新データ更新</button>
 </div>
 
 <script>
 const STORAGE_KEY = "pogo_gbl_db_v7";
 const HIST_KEY = "pogo_cnt_hist_v3";
 
-// 個別に必ず残す実用サブウェポン補完（技性能は最新gamemasterから動的計算）
 const FORCE_CHARGED = {
   turtonator: ["FLASH_CANNON"],
   melmetal: ["ROCK_SLIDE", "THUNDERBOLT"]
@@ -266,22 +266,22 @@ const PAREN_EN_TO_JA = {
 const FALLBACK_DB = {
   updated: "内蔵データ",
   moves: {
-    INCINERATE: { n: "やきつくす", t: "fire", tu: 5, eg: 20, pw: 20 },
-    DRAGON_CLAW: { n: "ドラゴンクロー", t: "dragon", en: 50, pw: 80 },
-    OVERHEAT: { n: "オーバーヒート", t: "fire", en: 55, pw: 130, bf: 1 },
-    FLAMETHROWER: { n: "かえんほうしゃ", t: "fire", en: 55, pw: 90 },
-    FLASH_CANNON: { n: "ラスターカノン", t: "steel", en: 70, pw: 110 }
+    SHADOW_CLAW: { n: "シャドークロー", t: "ghost", tu: 2, eg: 8, pw: 6 },
+    FOUL_PLAY: { n: "イカサマ", t: "dark", en: 40, pw: 65 },
+    DRAIN_PUNCH: { n: "ドレインパンチ", t: "fighting", en: 40, pw: 20, bf: 1 },
+    SHADOW_SNEAK: { n: "かげうち", t: "ghost", en: 50, pw: 75 },
+    POWER_GEM: { n: "パワージェム", t: "rock", en: 50, pw: 85 }
   },
   pokes: [
-    { id: "turtonator", n: "バクガメス", t: ["fire","dragon"], fm: ["INCINERATE"], cm: ["DRAGON_CLAW","OVERHEAT","FLAMETHROWER","FLASH_CANNON"], rf: ["INCINERATE"], af: [], rc: ["DRAGON_CLAW","OVERHEAT","FLASH_CANNON"], ac: [], pm: [] }
+    { id: "sableye", n: "ヤミラミ", t: ["dark","ghost"], fm: ["SHADOW_CLAW"], cm: ["FOUL_PLAY","DRAIN_PUNCH","SHADOW_SNEAK","POWER_GEM"], rf: ["SHADOW_CLAW"], af: [], rc: ["FOUL_PLAY","DRAIN_PUNCH","SHADOW_SNEAK","POWER_GEM"], ac: [], pm: [] }
   ]
 };
 
 let DB = FALLBACK_DB;
-let currentId = "turtonator";
+let currentId = "sableye";
 let historyIds = JSON.parse(localStorage.getItem(HIST_KEY) || "null") || [
-  "turtonator", "melmetal", "charizard", "clodsire", "azumarill", "blastoise",
-  "talonflame", "feraligatr", "gastrodon", "quagsire", "charjabug", "greninja", "sableye"
+  "sableye", "dragonite", "clefable", "melmetal", "charizard", "clodsire",
+  "azumarill", "blastoise", "talonflame", "feraligatr", "gastrodon", "quagsire"
 ];
 
 let ddMatches = [];
@@ -346,7 +346,6 @@ function calcFollowUp(eGain, startEnergy, nextCost) {
   return { count: cnt, rem: cur - nextCost };
 }
 
-// 主流の技1だけを厳格選別（完全下位互換・低性能技カット、同一ターン＆エナジーは1行統一、最大3枠）
 function getMainFastGroups(poke) {
   const coreSet = new Set(poke.rf || []);
   const altSet = new Set(poke.af || []);
@@ -409,7 +408,6 @@ function getMainFastGroups(poke) {
   return Array.from(groupMap.values());
 }
 
-// 主流＋実用サブウェポン＋メガ由来のプラス技を拾い、同じ消費エナジーを1カードにくくる
 function getMainChargedGroups(poke) {
   const metaSet = new Set(poke.rc || []);
   const altChargeSet = new Set(poke.ac || []);
@@ -434,11 +432,9 @@ function getMainChargedGroups(poke) {
 
   if (list.length === 0) return [];
 
-  // 1. ランキング主力技・個別補完技を確定（プラス技は別枠で必ず最後に保護追加）
   const selected = list.filter(x => x.isMeta || x.isForce);
   const selectedIds = new Set(selected.map(x => x.id));
 
-  // 2. 実用サブ技の補完（上限5技）
   const candidates = list
     .filter(x => !selectedIds.has(x.id) && !x.isPlus && x.id !== "RETURN")
     .sort((a, b) => (b.isAlt - a.isAlt) || (b.score - a.score));
@@ -454,7 +450,6 @@ function getMainChargedGroups(poke) {
       (en <= 45 && x.dpe >= 1.35) ||
       (en <= 65 && x.dpe >= 1.55) ||
       (en <= 60 && x.m.bf && x.dpe >= 1.15) ||
-      // まだ2タイプ以下しか持っていない場合の消費70帯異タイプ補完（バクガメスのラスターカノン等）
       (en <= 70 && x.dpe >= 1.55 && isNewType && coveredTypes.size <= 2);
 
     if (!isViable) return;
@@ -471,14 +466,12 @@ function getMainChargedGroups(poke) {
     selectedIds.add(x.id);
   });
 
-  // 3. 1つも入らなかったマイナーポケモンはスコア上位2〜3技を採用
   if (selected.length === 0) {
     const fallback = list.filter(x => !x.isPlus && x.id !== "RETURN").sort((a, b) => b.score - a.score).slice(0, 3);
     selected.push(...(fallback.length ? fallback : list.filter(x => !x.isPlus).slice(0, 2)));
     selected.forEach(x => selectedIds.add(x.id));
   }
 
-  // 4. メガシンカ由来のプラス技（＋技）は上限に関わらず必ず追加
   list.filter(x => x.isPlus && !selectedIds.has(x.id)).forEach(x => {
     selected.push(x);
     selectedIds.add(x.id);
@@ -564,7 +557,6 @@ async function loadDatabase(force = false) {
       }
     });
 
-    // ランキングから推奨技(rf/rc)と高採用サブ技(af/ac)を抽出
     const coreFast = {};
     const altFast = {};
     const metaCharge = {};
@@ -609,7 +601,6 @@ async function loadDatabase(force = false) {
     ingestRankings(r2500);
     ingestRankings(r10000);
 
-    // 技辞書構築（プラス技判定つき）
     const movesCompact = {};
     (gm.moves || []).forEach(m => {
       const id = m.moveId;
@@ -631,7 +622,6 @@ async function loadDatabase(force = false) {
       }
     });
 
-    // パス1：メガシンカ／ゲンシカイキが持つ技（プラス技・メガ専用追加技）をベースポケモンID別に回収
     const megaChargeByBase = {};
     const megaFastByBase = {};
     (gm.pokemon || []).forEach(p => {
@@ -650,7 +640,6 @@ async function loadDatabase(force = false) {
       (p.fastMoves || []).forEach(mid => megaFastByBase[baseId].add(mid));
     });
 
-    // パス2：通常ポケモン構築＆メガシンカ由来のプラス技を元ポケモンへ統合
     const seenNames = new Set();
     const pokesCompact = [];
     (gm.pokemon || []).forEach(p => {
@@ -695,7 +684,6 @@ async function loadDatabase(force = false) {
       const baseFastSet = new Set(p.fastMoves || []);
       const plusMovesSet = new Set();
 
-      // 元ポケモン自身が持つプラス技を保護リストへ
       baseChargeSet.forEach(mid => {
         if (movesCompact[mid]?.pl) plusMovesSet.add(mid);
       });
@@ -704,7 +692,6 @@ async function loadDatabase(force = false) {
         plusMovesSet.add(mid);
       });
 
-      // メガシンカ側だけが持つ技（プラス技・メガ追加技）を元ポケモンへ統合
       if (megaChargeByBase[sid]) {
         megaChargeByBase[sid].forEach(mid => {
           if (!baseChargeSet.has(mid) || movesCompact[mid]?.pl) {
@@ -752,12 +739,11 @@ function initAfterLoad() {
   });
 
   if (!DB.pokes.some(p => p.id === currentId)) {
-    currentId = (DB.pokes.find(p => p.id === "turtonator") || DB.pokes[0]).id;
+    currentId = (DB.pokes.find(p => p.id === "sableye") || DB.pokes[0]).id;
   }
   selectPoke(currentId, false);
 }
 
-// 検索UI
 const searchInput = document.getElementById("searchInput");
 const dropdown = document.getElementById("dropdown");
 let isComposing = false;
@@ -784,7 +770,7 @@ searchInput.addEventListener("keydown", (e) => {
   }
 });
 document.addEventListener("click", (e) => {
-  if (!e.target.closest(".search-wrap")) {
+  if (!e.target.closest(".top-bar")) {
     dropdown.style.display = "none";
     const cur = DB.pokes.find(x => x.id === currentId);
     if (cur && !searchInput.value) searchInput.value = cur.n;
@@ -846,7 +832,6 @@ function appendDropdownBatch() {
   ddRendered = end;
 }
 
-// 2x2 履歴バー
 function getHistChars(name) {
   const m = name.match(/^([^\(（]+)[\(（]([^\)）]+)[\)）]/);
   if (m) {
@@ -913,26 +898,24 @@ function renderMain() {
   const chargeGroups = getMainChargedGroups(p);
   const hasMultiFast = fastGroups.length > 1;
 
-  // 1. 技1まとめブロック（ターン数・エナジー・EPT）
-  const fastSumHtml = fastGroups.map(grp => {
+  const fastHtml = fastGroups.map(grp => {
     const primaryType = grp.moves[0].m.t;
     const namesHtml = grp.moves.map(x =>
       `<span class="fast-chip"><span class="type-dot t-${x.m.t}"></span>${x.m.n}</span>`
     ).join("");
     const eptStr = fmtEpt(grp.eg, grp.tu);
     return `
-      <div class="fast-sum-row">
-        <div class="fast-sum-left">
+      <div class="fast-row">
+        <div class="fast-left">
           <div class="turn-badge t-${primaryType}">${grp.tu}</div>
           <div class="fast-names">${namesHtml}</div>
         </div>
-        <div class="fast-stats">${grp.tu}ターン・エナジー${grp.eg}・<span class="ept">EPT ${eptStr}</span></div>
+        <div class="fast-stats">${grp.tu}T・エナジー${grp.eg}・EPT <b>${eptStr}</b></div>
       </div>
     `;
   }).join("");
 
-  // 2. ゲージ技ブロック（消費エナジーごとにくくり、各技1の回数を並べる）
-  const chargeCardsHtml = chargeGroups.map((cg, cIdx) => {
+  const chargeHtml = chargeGroups.map((cg, cIdx) => {
     const primaryChargeType = cg.moves[0].m.t;
     const chargeNamesHtml = cg.moves.map(c =>
       `<span class="charge-chip"><span class="type-dot t-${c.m.t}"></span>${formatChargeNameHtml(c)}</span>`
@@ -959,15 +942,15 @@ function renderMain() {
 
       const uid = `fu_${cIdx}_${fIdx}`;
       const fastColHtml = hasMultiFast ? `<div class="fast-col">${fastLabelPlain}</div>` : "";
-      const circleCls = hasMultiFast ? "cnt-circle" : "cnt-circle lg";
+      const numCls = hasMultiFast ? "cnt-num" : "cnt-num lg";
 
       return `
         <div class="cnt-row-wrap">
           <div class="cnt-row" onclick="toggleFollowUp('${uid}')">
             ${fastColHtml}
-            <div class="${circleCls} t-${primaryChargeType}">${first}</div>
+            <div class="${numCls} t-${primaryChargeType}">${first}</div>
             <div class="move-seq">${seqHtml}</div>
-            <span class="rem-badge">余${firstRem}</span>
+            <span class="rem-txt">余${firstRem}</span>
           </div>
           <div id="${uid}" class="followup-box">
             <div class="fu-title">${fastLabelPlain}で${chargeLabelPlain}を1発撃った後（余り${firstRem}）から：</div>
@@ -978,7 +961,7 @@ function renderMain() {
     }).join("");
 
     return `
-      <div class="charge-card">
+      <div class="charge-sec">
         <div class="charge-head">
           <div class="charge-names">${chargeNamesHtml}</div>
           <div class="charge-cost">消費${cg.en}</div>
@@ -989,11 +972,9 @@ function renderMain() {
   }).join("");
 
   document.getElementById("mainCard").innerHTML = `
-    <div class="card-top">
-      <div class="poke-title">${p.n}</div>
-    </div>
-    <div class="fast-summary">${fastSumHtml}</div>
-    ${chargeCardsHtml}
+    <div class="poke-header">${p.n}</div>
+    <div class="fast-table">${fastHtml}</div>
+    ${chargeHtml}
   `;
 }
 
