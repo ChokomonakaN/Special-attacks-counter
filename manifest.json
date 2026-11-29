@@ -1,10 +1,10 @@
 {
-  "name": "GBL 爆速技カウント",
+  "name": "技カウント表",
   "short_name": "技カウント",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#121417",
-  "theme_color": "#121417",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png",
