@@ -117,7 +117,7 @@
 </div>
 
 <script>
-const STORAGE_KEY = "pogo_gbl_db_v5";
+const STORAGE_KEY = "pogo_gbl_db_v6";
 const HIST_KEY = "pogo_cnt_hist_v3";
 
 const EXTRA_DEX_JA = {
@@ -256,27 +256,25 @@ const PAREN_EN_TO_JA = {
 const FALLBACK_DB = {
   updated: "内蔵データ",
   moves: {
-    THUNDER_SHOCK: { n: "でんきショック", t: "electric", tu: 2, eg: 9, pw: 3 },
-    DOUBLE_IRON_BASH: { n: "ダブルパンツァー", t: "steel", en: 35, pw: 55 },
-    SUPER_POWER: { n: "ばかぢから", t: "fighting", en: 40, pw: 85, bf: 1 },
-    ROCK_SLIDE: { n: "いわなだれ", t: "rock", en: 45, pw: 65 },
-    DYNAMIC_PUNCH: { n: "ばくれつパンチ", t: "fighting", en: 45, pw: 90 },
-    THUNDERBOLT: { n: "10まんボルト", t: "electric", en: 55, pw: 90 }
+    SCRATCH: { n: "ひっかく", t: "normal", tu: 1, eg: 4, pw: 4 },
+    SWIFT: { n: "スピードスター", t: "normal", en: 35, pw: 60 },
+    THUNDER_PUNCH: { n: "かみなりパンチ", t: "electric", en: 40, pw: 60 },
+    ICE_PUNCH: { n: "れいとうパンチ", t: "ice", en: 40, pw: 60 },
+    FIRE_PUNCH: { n: "ほのおのパンチ", t: "fire", en: 40, pw: 60 },
+    HIGH_HORSEPOWER: { n: "10まんばりき", t: "ground", en: 60, pw: 100 }
   },
   pokes: [
-    { id: "melmetal", n: "メルメタル", t: ["steel"], fm: ["THUNDER_SHOCK"], cm: ["DOUBLE_IRON_BASH","SUPER_POWER","ROCK_SLIDE","DYNAMIC_PUNCH","THUNDERBOLT"], rf: ["THUNDER_SHOCK"], rc: ["DOUBLE_IRON_BASH","SUPER_POWER","ROCK_SLIDE","DYNAMIC_PUNCH","THUNDERBOLT"] }
+    { id: "ursaluna", n: "ガチグマ", t: ["ground","normal"], fm: ["SCRATCH"], cm: ["SWIFT","THUNDER_PUNCH","ICE_PUNCH","FIRE_PUNCH","HIGH_HORSEPOWER"], rf: ["SCRATCH"], af: [], rc: ["SWIFT","ICE_PUNCH","HIGH_HORSEPOWER"] }
   ]
 };
 
 let DB = FALLBACK_DB;
-let currentId = "melmetal";
+let currentId = "ursaluna";
 let historyIds = JSON.parse(localStorage.getItem(HIST_KEY) || "null") || [
-  "melmetal", "charizard", "clodsire", "azumarill", "blastoise", "talonflame",
-  "feraligatr", "gastrodon", "quagsire", "charjabug", "greninja", "sableye",
-  "ninetales_alolan", "jellicent", "dudunsparce", "diggersby", "corviknight"
+  "ursaluna", "mew", "melmetal", "charizard", "clodsire", "azumarill", "blastoise",
+  "talonflame", "feraligatr", "gastrodon", "quagsire", "charjabug", "greninja", "sableye"
 ];
 
-// ドロップダウン無限スクロール状態
 let ddMatches = [];
 let ddRendered = 0;
 const DD_BATCH = 80;
@@ -319,49 +317,76 @@ function calcFollowUp(eGain, startEnergy, nextCost) {
   return { count: cnt, rem: cur - nextCost };
 }
 
-// 主流の技1を厳選し、同じ(ターン数, 獲得エナジー)を1行に統一
+// 主流の技1だけを厳格選別（完全下位互換・低性能技カット、同一ターン＆エナジーは1行統一、最大3枠）
 function getMainFastGroups(poke) {
-  const metaSet = new Set(poke.rf || []);
+  const coreSet = new Set(poke.rf || []); // 各リーグの公式推奨技1 (moveset[0])
+  const altSet = new Set(poke.af || []);  // 高採用率のサブ技1
+
   const scored = (poke.fm || []).map(mid => {
     const m = DB.moves[mid];
     if (!m || !m.eg) return null;
     const tu = m.tu || 1;
-    const stab = (poke.t || []).includes(m.t) ? 1.2 : 1.0;
-    const dpt = ((m.pw || 0) * stab) / tu;
+    const isStab = (poke.t || []).includes(m.t);
+    const stab = isStab ? 1.2 : 1.0;
+    const rawDpt = (m.pw || 0) / tu;
+    const dpt = rawDpt * stab;
     const ept = m.eg / tu;
-    const score = dpt + ept * 1.35;
-    return { id: mid, m, dpt, ept, score, isMeta: metaSet.has(mid) };
+    const rawSum = rawDpt + ept; // 素の技性能（いわくだき5.33、チャージビーム5.33等）
+    const score = dpt + ept * 1.4;
+    return { id: mid, m, isStab, rawDpt, dpt, ept, rawSum, score, isCore: coreSet.has(mid), isAlt: altSet.has(mid) };
   }).filter(Boolean);
 
   if (scored.length === 0) return [];
-  scored.sort((a, b) => (b.isMeta - a.isMeta) || (b.score - a.score));
+
+  // 1. 明確な下位互換を排除（同タイプでDPT・EPTともに劣る、または両方下回り性能差が大きい）
+  const bestScore = Math.max(...scored.map(x => x.score));
+  const nonDominated = scored.filter(a => {
+    if (a.isCore) return true;
+    // 同タイプの完全下位互換（例：ガチグマのひっかく vs たいあたり）
+    const dominatedSameType = scored.some(b =>
+      b.id !== a.id && b.m.t === a.m.t &&
+      b.dpt >= a.dpt && b.ept >= a.ept && (b.dpt > a.dpt || b.ept > a.ept)
+    );
+    if (dominatedSameType) return false;
+    // 素の性能が低すぎる実用外技（いわくだき・むしのていこう・チャージビーム等）を足切り
+    if (a.rawSum < 5.8 && a.score < bestScore - 0.1) return false;
+    // トップ技とのスコア差が大きすぎる下位技をカット
+    if (a.score < bestScore - 1.15) return false;
+    return true;
+  });
+
+  const pool = nonDominated.length ? nonDominated : [scored.sort((a, b) => b.score - a.score)[0]];
+  pool.sort((a, b) => (b.isCore - a.isCore) || (b.isAlt - a.isAlt) || (b.score - a.score));
 
   let selected = [];
-  if (scored.some(x => x.isMeta)) {
-    const topMetaScore = Math.max(...scored.filter(x => x.isMeta).map(x => x.score));
-    selected = scored.filter(x =>
-      x.isMeta || (x.dpt + x.ept >= 6.0 && x.score >= topMetaScore - 0.35)
+  if (pool.some(x => x.isCore)) {
+    const topCoreScore = Math.max(...pool.filter(x => x.isCore).map(x => x.score));
+    selected = pool.filter(x =>
+      x.isCore ||
+      (x.isAlt && x.score >= topCoreScore - 0.85) ||
+      (x.rawSum >= 6.5 && x.score >= topCoreScore - 0.35)
     );
   } else {
-    const best = scored[0].score;
-    selected = scored.filter((x, i) =>
-      i === 0 || (x.dpt + x.ept >= 5.8 && (best - x.score) <= 0.45)
-    ).slice(0, 2);
+    const best = pool[0].score;
+    selected = pool.filter((x, i) => i === 0 || (x.rawSum >= 6.0 && x.score >= best - 0.45));
   }
 
+  // (ターン数, 獲得エナジー) が完全一致する技1を1行に統一し、最大3グループまでに制限
   const groupMap = new Map();
   selected.forEach(x => {
     const key = `${x.m.tu}_${x.m.eg}`;
     if (!groupMap.has(key)) {
+      if (groupMap.size >= 3 && !x.isCore) return;
       groupMap.set(key, { tu: x.m.tu, eg: x.m.eg, moves: [x] });
     } else {
       groupMap.get(key).moves.push(x);
     }
   });
+
   return Array.from(groupMap.values());
 }
 
-// 主流＋実用サブウェポンを漏れなく拾い、同じ消費エナジーを1カードにくくる
+// 主流＋実用サブウェポンを拾い、同じ消費エナジーを1カードにくくる
 function getMainChargedGroups(poke) {
   const metaSet = new Set(poke.rc || []);
   const list = (poke.cm || [])
@@ -370,26 +395,24 @@ function getMainChargedGroups(poke) {
       const m = DB.moves[mid];
       if (!m || !m.en) return null;
       const stab = (poke.t || []).includes(m.t) ? 1.2 : 1.0;
-      const rawDpe = (m.pw || 0) / m.en;
       const dpe = ((m.pw || 0) * stab) / m.en;
       const isMeta = metaSet.has(mid);
       const score = dpe * 10 + (m.en <= 45 ? 4 : m.en <= 55 ? 2 : 0) + (m.bf ? 3 : 0);
-      return { id: mid, m, rawDpe, dpe, score, isMeta };
+      return { id: mid, m, dpe, score, isMeta };
     }).filter(Boolean);
 
   if (list.length === 0) return [];
 
-  // 1. まずメタ採用技を確定
-  const metaMoves = list.filter(x => x.isMeta);
-  const selected = [...metaMoves];
+  const selected = list.filter(x => x.isMeta);
   const selectedIds = new Set(selected.map(x => x.id));
 
-  // 2. 実用的なサブウェポン（いわなだれ・10まんボルト・三色パンチ・かえんほうしゃ・じしん等）を自動補完
+  // メルメタルのいわなだれ・10まんボルト等の実用サブ技を補完（上限5技）
   const candidates = list
     .filter(x => !selectedIds.has(x.id) && x.id !== "RETURN")
     .sort((a, b) => b.score - a.score);
 
   candidates.forEach(x => {
+    if (selected.length >= 5) return;
     const en = x.m.en;
     const isViable =
       (en <= 45 && x.dpe >= 1.35) ||
@@ -397,7 +420,6 @@ function getMainChargedGroups(poke) {
       (en <= 60 && x.m.bf && x.dpe >= 1.15);
     if (!isViable) return;
 
-    // 同タイプの完全下位互換（より軽くて高DPEな技が既にある、またはコミュデイ級技がある重い同タイプ技）は除外
     const isOutclassed = selected.some(s =>
       s.m.t === x.m.t && (
         (s.m.en <= en && s.dpe >= x.dpe && !x.m.bf) ||
@@ -406,13 +428,10 @@ function getMainChargedGroups(poke) {
     );
     if (isOutclassed) return;
 
-    if (selected.length < 6) {
-      selected.push(x);
-      selectedIds.add(x.id);
-    }
+    selected.push(x);
+    selectedIds.add(x.id);
   });
 
-  // 3. 1つも入らなかったマイナーポケモンはスコア上位2〜3技を採用
   if (selected.length === 0) {
     const fallback = list.filter(x => x.id !== "RETURN").sort((a, b) => b.score - a.score).slice(0, 3);
     selected.push(...(fallback.length ? fallback : list.slice(0, 2)));
@@ -498,31 +517,40 @@ async function loadDatabase(force = false) {
       }
     });
 
-    const metaFast = {};
+    // PvPokeランキングから推奨技(rf)と高採用サブ技(af/rc)を正しく抽出
+    const coreFast = {};
+    const altFast = {};
     const metaCharge = {};
     const ingestRankings = (arr) => {
       if (!Array.isArray(arr)) return;
       arr.forEach(item => {
         const sid = (item.speciesId || "").replace(/_shadow$/, "");
         if (!sid) return;
-        metaFast[sid] = metaFast[sid] || new Set();
+        coreFast[sid] = coreFast[sid] || new Set();
+        altFast[sid] = altFast[sid] || new Set();
         metaCharge[sid] = metaCharge[sid] || new Set();
 
         if (Array.isArray(item.moveset) && item.moveset.length >= 2) {
-          metaFast[sid].add(item.moveset[0]);
+          coreFast[sid].add(item.moveset[0]);
           item.moveset.slice(1).forEach(c => metaCharge[sid].add(c));
         }
         if (item.moves && Array.isArray(item.moves.fastMoves) && item.moves.fastMoves.length > 0) {
-          const topUse = item.moves.fastMoves[0].uses || 0;
-          item.moves.fastMoves.forEach(fm => {
-            if (topUse > 0 && fm.uses >= topUse * 0.15) metaFast[sid].add(fm.moveId);
-          });
+          const sortedF = [...item.moves.fastMoves].sort((a, b) => (b.uses || 0) - (a.uses || 0));
+          const maxUse = sortedF[0].uses || 0;
+          if (maxUse >= 20) {
+            sortedF.slice(0, 2).forEach(fm => {
+              if ((fm.uses || 0) >= maxUse * 0.40) altFast[sid].add(fm.moveId);
+            });
+          }
         }
         if (item.moves && Array.isArray(item.moves.chargedMoves) && item.moves.chargedMoves.length > 0) {
-          const topUse = item.moves.chargedMoves[0].uses || 0;
-          item.moves.chargedMoves.slice(0, 5).forEach(cm => {
-            if (topUse > 0 && cm.uses >= topUse * 0.05) metaCharge[sid].add(cm.moveId);
-          });
+          const sortedC = [...item.moves.chargedMoves].sort((a, b) => (b.uses || 0) - (a.uses || 0));
+          const maxUse = sortedC[0].uses || 0;
+          if (maxUse >= 20) {
+            sortedC.slice(0, 4).forEach(cm => {
+              if ((cm.uses || 0) >= maxUse * 0.10) metaCharge[sid].add(cm.moveId);
+            });
+          }
         }
       });
     };
@@ -593,7 +621,8 @@ async function loadDatabase(force = false) {
         t: (p.types || []).filter(x => x && x !== "none"),
         fm: p.fastMoves,
         cm: p.chargedMoves,
-        rf: metaFast[sid] ? Array.from(metaFast[sid]) : [],
+        rf: coreFast[sid] ? Array.from(coreFast[sid]) : [],
+        af: altFast[sid] ? Array.from(altFast[sid]) : [],
         rc: metaCharge[sid] ? Array.from(metaCharge[sid]) : []
       });
     });
@@ -611,14 +640,13 @@ async function loadDatabase(force = false) {
 }
 
 function initAfterLoad() {
-  // 検索リスト用の技1要約と正規化名を事前計算（スクロール・検索を超高速化）
   DB.pokes.forEach(p => {
     p._norm = norm(p.n);
     p._fmStr = getMainFastGroups(p).flatMap(g => g.moves.map(x => x.m.n)).join(" / ");
   });
 
   if (!DB.pokes.some(p => p.id === currentId)) {
-    currentId = (DB.pokes.find(p => p.id === "melmetal") || DB.pokes[0]).id;
+    currentId = (DB.pokes.find(p => p.id === "ursaluna") || DB.pokes[0]).id;
   }
   selectPoke(currentId, false);
 }
@@ -657,7 +685,6 @@ document.addEventListener("click", (e) => {
   }
 });
 
-// スクロールで残りの全ポケモンを自動追加描画
 dropdown.addEventListener("scroll", () => {
   if (ddRendered >= ddMatches.length) return;
   if (dropdown.scrollTop + dropdown.clientHeight >= dropdown.scrollHeight - 120) {
