@@ -14,51 +14,37 @@
   .search-input { width: 100%; height: 42px; padding: 0 38px 0 12px; font-size: 16px; font-weight: bold; border: 2px solid #374151; border-radius: 8px; background: #1f242b; color: #fff; }
   .search-input:focus { outline: none; border-color: #38bdf8; }
   .clear-btn { position: absolute; right: 5px; top: 5px; width: 32px; height: 32px; border: none; border-radius: 6px; background: #374151; color: #ddd; font-size: 16px; font-weight: bold; cursor: pointer; }
-  .dropdown { display: none; position: absolute; top: 44px; left: 0; right: 0; max-height: 270px; overflow-y: auto; background: #1f242b; border: 2px solid #38bdf8; border-radius: 8px; z-index: 100; box-shadow: 0 8px 20px rgba(0,0,0,0.65); }
-  .dd-item { padding: 11px 12px; font-size: 15px; border-bottom: 1px solid #2d343e; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .dropdown { display: none; position: absolute; top: 44px; left: 0; right: 0; max-height: 280px; overflow-y: auto; background: #1f242b; border: 2px solid #38bdf8; border-radius: 8px; z-index: 100; box-shadow: 0 8px 20px rgba(0,0,0,0.65); }
+  .dd-item { padding: 11px 12px; font-size: 15px; border-bottom: 1px solid #2d343e; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; }
   .dd-item:active { background: #2b3544; }
-  .dd-sub { font-size: 11px; color: #9ca3af; }
+  .dd-sub { font-size: 11px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48%; }
 
   /* 2x2 履歴バー */
-  .hist-bar { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 5px; margin-bottom: 7px; scrollbar-width: none; }
+  .hist-bar { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 7px; scrollbar-width: none; }
   .hist-bar::-webkit-scrollbar { display: none; }
   .hist-item { flex: 0 0 42px; height: 42px; background: #1f242b; border: 1.5px solid #374151; border-radius: 7px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; font-size: 13px; font-weight: bold; line-height: 1.05; color: #e5e7eb; cursor: pointer; padding: 2px; }
   .hist-item.active { border-color: #38bdf8; background: #172a3a; }
   .hist-item .hist-tag { color: #38bdf8; }
 
-  /* 相手パーティ3体 ピン留め */
-  .pin-section { background: #1a1f26; border: 1px solid #2d343e; border-radius: 8px; padding: 6px; margin-bottom: 9px; }
-  .pin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 11px; color: #9ca3af; }
-  .pin-reset { background: #2d343e; border: none; color: #d1d5db; padding: 2px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; }
-  .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-  .pin-slot { background: #12151a; border: 1.5px dashed #374151; border-radius: 6px; padding: 5px 4px; min-height: 74px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
-  .pin-slot.filled { border-style: solid; border-color: #4b5563; background: #222831; }
-  .pin-slot.selected { border-color: #f59e0b; box-shadow: 0 0 0 1px #f59e0b; }
-  .pin-name { font-size: 11.5px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; text-align: center; }
-  .pin-empty { font-size: 11px; color: #6b7280; text-align: center; margin: auto 0; }
-  .pin-move-row { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; margin-top: 2px; }
-  .pin-mname { color: #d1d5db; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 72%; }
-  .pin-cnt { font-weight: bold; color: #fff; padding: 0 4px; border-radius: 3px; font-size: 11.5px; }
-
   /* メイン表示カード */
   .main-card { background: #1e232a; border: 1px solid #323a45; border-radius: 10px; padding: 10px; }
   .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #2d343e; }
-  .poke-title { font-size: 19px; font-weight: 800; color: #fff; }
-  .pin-btn { background: #f59e0b; color: #111; border: none; border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+  .poke-title { font-size: 20px; font-weight: 800; color: #fff; }
 
-  /* 技1ブロック（切り替えなしで縦並び） */
+  /* 技1ブロック（同一性能は1本化、別性能は縦並び） */
   .fast-group { margin-bottom: 14px; }
-  .fast-group:last-of-type { margin-bottom: 4px; }
+  .fast-group:last-of-type { margin-bottom: 2px; }
   .fast-box { display: flex; align-items: center; gap: 8px; background: #14181d; padding: 7px 10px; border-radius: 7px; margin-bottom: 7px; border-left: 4px solid #38bdf8; }
-  .fast-box.minor { border-left-color: #6b7280; opacity: 0.85; }
   .turn-badge { width: 25px; height: 25px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .fast-name { font-size: 15px; font-weight: bold; color: #fff; }
-  .fast-meta { font-size: 11px; color: #9ca3af; margin-left: auto; }
+  .fast-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; flex: 1; min-width: 0; }
+  .fast-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 14.5px; font-weight: bold; color: #fff; }
+  .type-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .fast-meta { font-size: 11px; color: #9ca3af; white-space: nowrap; flex-shrink: 0; }
 
   /* ゲージ技行 */
   .move-wrap { background: #262c35; border-radius: 8px; margin-bottom: 6px; overflow: hidden; }
   .move-wrap:last-child { margin-bottom: 0; }
-  .move-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; }
+  .move-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; cursor: pointer; }
   .move-row:active { background: #2f3742; }
   .cnt-circle { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; flex-shrink: 0; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
   .move-info { flex: 1; min-width: 0; }
@@ -66,7 +52,7 @@
   .move-name { font-size: 15px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .move-cost { font-size: 11px; color: #9ca3af; flex-shrink: 0; }
   .move-seq-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .move-seq { font-size: 14.5px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.4px; }
+  .move-seq { font-size: 15px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.4px; }
   .move-seq .minus { color: #38bdf8; }
   .rem-badge { font-size: 11px; color: #fbbf24; background: #1a1f26; padding: 1px 6px; border-radius: 4px; flex-shrink: 0; }
 
@@ -81,9 +67,8 @@
 
   /* 下部ユーティリティ */
   .footer-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; }
-  .sub-btn { background: #1f242b; border: 1px solid #374151; color: #9ca3af; padding: 6px 10px; border-radius: 6px; font-size: 11.5px; cursor: pointer; }
-  .sub-btn.on { border-color: #38bdf8; color: #38bdf8; background: #162430; }
-  .status-txt { font-size: 11px; color: #6b7280; text-align: center; margin-top: 8px; }
+  .status-txt { font-size: 11px; color: #6b7280; }
+  .sub-btn { background: #1f242b; border: 1px solid #374151; color: #9ca3af; padding: 5px 10px; border-radius: 6px; font-size: 11.5px; cursor: pointer; flex-shrink: 0; }
 
   /* タイプカラー */
   .t-normal   { background: #9099a1; }
@@ -109,116 +94,187 @@
 <body>
 
 <div class="search-wrap">
-  <input type="text" id="searchInput" class="search-input" placeholder="全ポケモン検索（例: まりるり / かめっくす）" autocomplete="off">
+  <input type="text" id="searchInput" class="search-input" placeholder="ポケモン検索（例: まりるり / どおー）" autocomplete="off">
   <button class="clear-btn" onclick="clearSearch()">×</button>
   <div id="dropdown" class="dropdown"></div>
 </div>
 
 <div class="hist-bar" id="histBar"></div>
 
-<div class="pin-section">
-  <div class="pin-header">
-    <span>相手パーティ固定（最大3体・タップで詳細）</span>
-    <button class="pin-reset" onclick="resetPins()">リセット</button>
-  </div>
-  <div class="pin-grid" id="pinGrid"></div>
-</div>
-
 <div id="mainCard" class="main-card">読み込み中...</div>
 
 <div class="footer-bar">
-  <button id="minorBtn" class="sub-btn" onclick="toggleMinor()">非主流の技も表示: OFF</button>
+  <div id="statusTxt" class="status-txt">データ確認中...</div>
   <button class="sub-btn" onclick="loadDatabase(true)">最新データ更新</button>
 </div>
-<div id="statusTxt" class="status-txt">データ確認中...</div>
 
 <script>
-const STORAGE_KEY = "pogo_gbl_db_v3";
+const STORAGE_KEY = "pogo_gbl_db_v4";
 const HIST_KEY = "pogo_cnt_hist_v3";
-const PIN_KEY = "pogo_cnt_pins_v3";
 
-// 補助日本語辞書（最新実装技などpokedex.jsonに未反映のもの対策）
-const EXTRA_MOVE_JA = {
-  SAND_ATTACK: "すなかけ", PSYWAVE: "サイコウェーブ", METAL_SOUND: "きんぞくおん",
-  ROLLOUT: "ころがる", FAIRY_WIND: "ようせいのかぜ", WATER_SHURIKEN: "みずしゅりけん",
-  INCINERATE: "やきつくす", SHADOW_CLAW: "シャドークロー", MUD_SHOT: "マッドショット",
-  MUD_SLAP: "どろかけ", BUBBLE: "あわ", BITE: "かみつく", SCRATCH: "ひっかく",
-  POISON_STING: "どくばり", THUNDER_SHOCK: "でんきショック", VOLT_SWITCH: "ボルトチェンジ",
-  DRAGON_BREATH: "りゅうのいぶき", POWDER_SNOW: "こなゆき", SUCKER_PUNCH: "ふいうち",
-  ASTONISH: "おどろかす", PECK: "つつく", LOW_KICK: "けたぐり", ACID: "ようかいえき",
-  BULLET_SEED: "タネマシンガン", INFESTATION: "まとわりつく", HEX: "たたりめ",
-  ROCK_THROW: "いわおとし", EMBER: "ひのこ", KARATE_CHOP: "からてチョップ",
-  FORCE_PALM: "はっけい", THUNDER_FANG: "かみなりのキバ", ICE_FANG: "こおりのキバ",
-  TRAILBLAZE: "くさわけ", CHILLING_WATER: "ひやみず", SWIFT: "スピードスター",
-  AIR_CUTTER: "エアカッター", GIGATON_HAMMER: "デカハンマー", AURA_WHEEL: "オーラぐるま",
-  DRUM_BEATING: "ドラムアタック", RAGE_FIST: "ふんどのこぶし", DIVE: "ダイビング",
-  TORCH_SONG: "フレアソング", FLOWER_TRICK: "トリックフラワー", SCALD: "ねっとう",
-  SCORCHING_SANDS: "ねっさのだいち", SAND_TOMB: "すなじごく", DOUBLE_IRON_BASH: "ダブルパンツァー",
-  FLY: "そらをとぶ", BRUTAL_SWING: "ぶんまわす", HYDRO_CANNON: "ハイドロカノン",
-  BLAST_BURN: "ブラストバーン", FRENZY_PLANT: "ハードプラント", ICY_WIND: "こごえるかぜ",
-  AQUA_TAIL: "アクアテール", MUD_BOMB: "どろばくだん", DRILL_RUN: "ドリルライナー",
-  ROCK_TOMB: "がんせきふうじ", ROCK_SLIDE: "いわなだれ", NIGHT_SHADE: "ナイトヘッド",
-  POWER_GEM: "パワージェム", PARABOLIC_CHARGE: "パラボラチャージ", DRAIN_PUNCH: "ドレインパンチ",
-  UPPER_HAND: "はやてがえし", ACROBATICS: "アクロバット", MYSTICAL_FIRE: "マジカルフレイム",
-  LIQUIDATION: "アクアブレイク", SHADOW_PUNCH: "シャドーパンチ", SHADOW_SNEAK: "かげうち",
-  WEATHER_BALL_FIRE: "ウェザーボール(炎)", WEATHER_BALL_WATER: "ウェザーボール(水)",
-  WEATHER_BALL_ICE: "ウェザーボール(氷)", WEATHER_BALL_ROCK: "ウェザーボール(岩)",
-  WEATHER_BALL_NORMAL: "ウェザーボール(無)", TECHNO_BLAST_NORMAL: "テクノバスター(無)",
-  TECHNO_BLAST_BURN: "テクノバスター(炎)", TECHNO_BLAST_CHILL: "テクノバスター(氷)",
-  TECHNO_BLAST_DOUSE: "テクノバスター(水)", TECHNO_BLAST_SHOCK: "テクノバスター(電)",
-  AURA_WHEEL_ELECTRIC: "オーラぐるま(電)", AURA_WHEEL_DARK: "オーラぐるま(悪)"
+// pokedex.json未収録・新世代ポケモンの日本語補完
+const EXTRA_DEX_JA = {
+  891:"ダクマ", 892:"ウーラオス", 893:"ザルード", 894:"レジエレキ", 895:"レジドラゴ",
+  896:"ブリザポス", 897:"レイスポス", 898:"バドレックス", 899:"アヤシシ", 900:"バサギリ",
+  901:"ガチグマ", 902:"イダイトウ", 903:"オオニューラ", 904:"ハリーマン", 905:"ラブトロス",
+  906:"ニャオハ", 907:"ニャローテ", 908:"マスカーニャ", 909:"ホゲータ", 910:"アチゲータ",
+  911:"ラウドボーン", 912:"クワッス", 913:"ウェルカモ", 914:"ウェーニバル", 915:"グルトン",
+  916:"パフュートン", 917:"タマンチュラ", 918:"ワナイダー", 919:"マメバッタ", 920:"エクスレッグ",
+  921:"パモ", 922:"パモット", 923:"パーモット", 924:"ワッカネズミ", 925:"イッカネズミ",
+  926:"パピモッチ", 927:"バウッツェル", 928:"ミニーブ", 929:"オリーニョ", 930:"オリーヴァ",
+  931:"イキリンコ", 932:"コジオ", 933:"ジオヅム", 934:"キョジオーン", 935:"カルボウ",
+  936:"グレンアルマ", 937:"ソウブレイズ", 938:"ズピカ", 939:"ハラバリー", 940:"カイデン",
+  941:"タイカイデン", 942:"オラチフ", 943:"マフィティフ", 944:"シルシュルー", 945:"タギングル",
+  946:"アノクサ", 947:"アノホラグサ", 948:"ノノクラゲ", 949:"リククラゲ", 950:"ガケガニ",
+  951:"カプサイジ", 952:"スコヴィラン", 953:"シガロコ", 954:"ベラカス", 955:"ヒラヒナ",
+  956:"クエスパトラ", 957:"カヌチャン", 958:"ナカヌチャン", 959:"デカヌチャン", 960:"ウミディグダ",
+  961:"ウミトリオ", 962:"オトシドリ", 963:"ナミイルカ", 964:"イルカマン", 965:"ブロロン",
+  966:"ブロロローム", 967:"モトトカゲ", 968:"ミミズズ", 969:"キラーメ", 970:"キラフロル",
+  971:"ボチ", 972:"ハカドッグ", 973:"カラミンゴ", 974:"アルクジラ", 975:"ハルクジラ",
+  976:"ミガルーサ", 977:"ヘイラッシャ", 978:"シャリタツ", 979:"コノヨザル", 980:"ドオー",
+  981:"リキキリン", 982:"ノココッチ", 983:"ドドゲザン", 984:"イダイナキバ", 985:"サケブシッポ",
+  986:"アラブルタケ", 987:"ハバタクカミ", 988:"チヲハウハネ", 989:"スナノケガワ", 990:"テツノワダチ",
+  991:"テツノツツミ", 992:"テツノカイナ", 993:"テツノコウベ", 994:"テツノドクガ", 995:"テツノイバラ",
+  996:"セビエ", 997:"セゴール", 998:"セグレイブ", 999:"コレクレー", 1000:"サーフゴー",
+  1001:"チオンジェン", 1002:"パオジアン", 1003:"ディンルー", 1004:"イーユイ", 1005:"トドロクツキ",
+  1006:"テツノブジン", 1007:"コライドン", 1008:"ミライドン", 1009:"ウネルミナモ", 1010:"テツノイサハ",
+  1011:"カミッチュ", 1012:"チャデス", 1013:"ヤバソチャ", 1014:"イイネイヌ", 1015:"マシマシラ",
+  1016:"キチキギス", 1017:"オーガポン", 1018:"ブリジュラス", 1019:"カミツオロチ", 1020:"ウガツホムラ",
+  1021:"タケルライコ", 1022:"テツノイワオ", 1023:"テツノカシラ", 1024:"テラパゴス", 1025:"モモワロウ"
 };
 
-// フォーム表記マッピング
+// 補助日本語技辞書
+const EXTRA_MOVE_JA = {
+  SAND_ATTACK:"すなかけ", PSYWAVE:"サイコウェーブ", METAL_SOUND:"きんぞくおん",
+  ROLLOUT:"ころがる", FAIRY_WIND:"ようせいのかぜ", WATER_SHURIKEN:"みずしゅりけん",
+  INCINERATE:"やきつくす", SHADOW_CLAW:"シャドークロー", MUD_SHOT:"マッドショット",
+  MUD_SLAP:"どろかけ", BUBBLE:"あわ", BITE:"かみつく", SCRATCH:"ひっかく",
+  POISON_STING:"どくばり", THUNDER_SHOCK:"でんきショック", VOLT_SWITCH:"ボルトチェンジ",
+  DRAGON_BREATH:"りゅうのいぶき", POWDER_SNOW:"こなゆき", SUCKER_PUNCH:"ふいうち",
+  ASTONISH:"おどろかす", PECK:"つつく", LOW_KICK:"けたぐり", ACID:"ようかいえき",
+  BULLET_SEED:"タネマシンガン", INFESTATION:"まとわりつく", HEX:"たたりめ",
+  ROCK_THROW:"いわおとし", EMBER:"ひのこ", KARATE_CHOP:"からてチョップ",
+  FORCE_PALM:"はっけい", THUNDER_FANG:"かみなりのキバ", ICE_FANG:"こおりのキバ",
+  LEAFAGE:"このは", MAGICAL_LEAF:"マジカルリーフ", GEOMANCY:"ジオコントロール",
+  SPLASH:"はねる", TACKLE:"たいあたり", DOUBLE_KICK:"にどげり",
+  TRAILBLAZE:"くさわけ", CHILLING_WATER:"ひやみず", SWIFT:"スピードスター",
+  AIR_CUTTER:"エアカッター", GIGATON_HAMMER:"デカハンマー", AURA_WHEEL:"オーラぐるま",
+  DRUM_BEATING:"ドラムアタック", RAGE_FIST:"ふんどのこぶし", DIVE:"ダイビング",
+  TORCH_SONG:"フレアソング", FLOWER_TRICK:"トリックフラワー", SCALD:"ねっとう",
+  SCORCHING_SANDS:"ねっさのだいち", SAND_TOMB:"すなじごく", DOUBLE_IRON_BASH:"ダブルパンツァー",
+  FLY:"そらをとぶ", BRUTAL_SWING:"ぶんまわす", HYDRO_CANNON:"ハイドロカノン",
+  BLAST_BURN:"ブラストバーン", FRENZY_PLANT:"ハードプラント", ICY_WIND:"こごえるかぜ",
+  AQUA_TAIL:"アクアテール", MUD_BOMB:"どろばくだん", DRILL_RUN:"ドリルライナー",
+  ROCK_TOMB:"がんせきふうじ", ROCK_SLIDE:"いわなだれ", NIGHT_SHADE:"ナイトヘッド",
+  POWER_GEM:"パワージェム", PARABOLIC_CHARGE:"パラボラチャージ", DRAIN_PUNCH:"ドレインパンチ",
+  UPPER_HAND:"はやてがえし", ACROBATICS:"アクロバット", MYSTICAL_FIRE:"マジカルフレイム",
+  LIQUIDATION:"アクアブレイク", SHADOW_PUNCH:"シャドーパンチ", SHADOW_SNEAK:"かげうち",
+  METAL_CLAW:"メタルクロー", SHADOW_FORCE:"シャドーフォース", SPATIAL_REND:"あくうせつだん",
+  ROAR_OF_TIME:"ときのほうこう", SUNSTEEL_STRIKE:"メテオドライブ", MOONGEIST_BEAM:"シャドーレイ",
+  BEHEMOTH_BLADE:"きょじゅうざん", BEHEMOTH_BASH:"きょじゅうだん", FREEZE_SHOCK:"フリーズボルト",
+  ICE_BURN:"コールドフレア", DRAGON_ENERGY:"ドラゴンエナジー", THUNDER_CAGE:"サンダープリズン",
+  BLEAKWIND_STORM:"こがらしあらし", WILDBOLT_STORM:"かみなりあらし", SANDSEAR_STORM:"ねっさのあらし",
+  SPRINGTIDE_STORM:"はるのあらし", CLANGING_SCALES:"スケイルノイズ", SPIRAL_SHURIKEN:"みずしゅりけん",
+  SPIRIT_SHACKLE:"かげぬい", SPARKLING_ARIA:"うたかたのアリア", DARKEST_LARIAT:"DDラリアット",
+  HIGH_HORSEPOWER:"10まんばりき", TRIPLE_AXEL:"トリプルアクセル", BREAKING_SWIPE:"ワイドブレイカー",
+  WEATHER_BALL_FIRE:"ウェザーボール(炎)", WEATHER_BALL_WATER:"ウェザーボール(水)",
+  WEATHER_BALL_ICE:"ウェザーボール(氷)", WEATHER_BALL_ROCK:"ウェザーボール(岩)",
+  WEATHER_BALL_NORMAL:"ウェザーボール(無)", TECHNO_BLAST_NORMAL:"テクノバスター(無)",
+  TECHNO_BLAST_BURN:"テクノバスター(炎)", TECHNO_BLAST_CHILL:"テクノバスター(氷)",
+  TECHNO_BLAST_DOUSE:"テクノバスター(水)", TECHNO_BLAST_SHOCK:"テクノバスター(電)",
+  AURA_WHEEL_ELECTRIC:"オーラぐるま(電)", AURA_WHEEL_DARK:"オーラぐるま(悪)",
+  OBSTRUCT:"ブロッキング", CRUSH_GRIP:"にぎりつぶす", MAGMA_STORM:"マグマストーム",
+  NATURE_MADNESS:"しぜんのいかり", RAZOR_SHELL:"シェルブレード", AQUA_STEP:"アクアステップ",
+  FLYING_PRESS:"フライングプレス", METEOR_BEAM:"メテオビーム", POLTERGEIST:"ポルターガイスト",
+  BOOMBURST:"ばくおんぱ", CRUSH_CLAW:"ブレイククロー", METAL_SOUND:"きんぞくおん"
+};
+
+// フォルム名サフィックス辞書（speciesId末尾優先判定）
 const FORM_SUFFIX_JA = [
-  ["_alolan", "(アローラ)"], ["_galarian", "(ガラル)"], ["_hisuian", "(ヒスイ)"],
-  ["_paldean_combat", "(パルデア格闘)"], ["_paldean_blaze", "(パルデア炎)"], ["_paldean_aqua", "(パルデア水)"],
-  ["_paldean", "(パルデア)"], ["_origin", "(オリジン)"], ["_altered", "(アナザー)"],
-  ["_therian", "(れいじゅう)"], ["_incarnate", "(けしん)"], ["_defense", "(ディフェンス)"],
-  ["_attack", "(アタック)"], ["_speed", "(スピード)"], ["_shield", "(シールド)"],
-  ["_blade", "(ブレード)"], ["_trash", "(ゴミ)"], ["_sandy", "(すなち)"], ["_plant", "(くさき)"],
-  ["_sunny", "(たいよう)"], ["_rainy", "(あまみず)"], ["_snowy", "(ゆきぐも)"],
-  ["_crowned_sword", "(けんのおう)"], ["_crowned_shield", "(たてのおう)"],
-  ["_dusk_mane", "(たそがれ)"], ["_dawn_wings", "(あかつき)"], ["_black", "(ブラック)"],
-  ["_white", "(ホワイト)"], ["_zen", "(ダルマ)"], ["_aria", "(ボイス)"],
-  ["_pirouette", "(ステップ)"], ["_complete", "(パーフェクト)"], ["_10", "(10%)"],
-  ["_50", "(50%)"], ["_single_strike", "(いちげき)"], ["_rapid_strike", "(れんげき)"],
-  ["_wash", "(ウォッシュ)"], ["_heat", "(ヒート)"], ["_mow", "(カット)"],
-  ["_frost", "(フロスト)"], ["_fan", "(スピン)"], ["_midnight", "(まよなか)"],
-  ["_midday", "(まひる)"], ["_dusk", "(たそがれ)"], ["_sensu", "(まいまい)"],
-  ["_pom_pom", "(ぱちぱち)"], ["_pau", "(ふらふら)"], ["_baile", "(めらめら)"],
-  ["_hero", "(れきせん)"], ["_roaming", "(とほ)"]
+  ["_paldean_combat","(パルデア格闘)"], ["_paldean_blaze","(パルデア炎)"], ["_paldean_aqua","(パルデア水)"],
+  ["_combat","(パルデア格闘)"], ["_blaze","(パルデア炎)"], ["_aqua","(パルデア水)"],
+  ["_alolan","(アローラ)"], ["_galarian","(ガラル)"], ["_hisuian","(ヒスイ)"], ["_paldean","(パルデア)"],
+  ["_libre","(マスクド)"], ["_burn","(ブレイズ)"], ["_chill","(フリーズ)"], ["_douse","(アクア)"], ["_shock","(イナズマ)"],
+  ["_origin","(オリジン)"], ["_altered","(アナザー)"], ["_therian","(れいじゅう)"], ["_incarnate","(けしん)"],
+  ["_defense","(ディフェンス)"], ["_attack","(アタック)"], ["_speed","(スピード)"],
+  ["_shield","(シールド)"], ["_blade","(ブレード)"], ["_bloodmoon","(アカツキ)"],
+  ["_trash","(ゴミ)"], ["_sandy","(すなち)"], ["_plant","(くさき)"],
+  ["_sunny","(たいよう)"], ["_rainy","(あまみず)"], ["_snowy","(ゆきぐも)"],
+  ["_crowned_sword","(けんのおう)"], ["_crowned_shield","(たてのおう)"],
+  ["_dusk_mane","(たそがれ)"], ["_dawn_wings","(あかつき)"], ["_black","(ブラック)"], ["_white","(ホワイト)"],
+  ["_zen","(ダルマ)"], ["_aria","(ボイス)"], ["_pirouette","(ステップ)"],
+  ["_complete","(パーフェクト)"], ["_10","(10%)"], ["_50","(50%)"],
+  ["_single_strike","(いちげき)"], ["_rapid_strike","(れんげき)"],
+  ["_wash","(ウォッシュ)"], ["_heat","(ヒート)"], ["_mow","(カット)"], ["_frost","(フロスト)"], ["_fan","(スピン)"],
+  ["_midnight","(まよなか)"], ["_midday","(まひる)"], ["_dusk","(たそがれ)"],
+  ["_sensu","(まいまい)"], ["_pom_pom","(ぱちぱち)"], ["_pau","(ふらふら)"], ["_baile","(めらめら)"],
+  ["_ice","(アイス)"], ["_noice","(ナイス)"], ["_amped","(ハイ)"], ["_low_key","(ロー)"],
+  ["_full_belly","(まんぷく)"], ["_hangry","(はらぺこ)"],
+  ["_ordinary","(いつもの)"], ["_resolute","(かくご)"], ["_confined","(いましめ)"], ["_unbound","(ときはなたれし)"],
+  ["_sky","(スカイ)"], ["_land","(ランド)"], ["_hero","(れきせん)"], ["_roaming","(とほ)"],
+  ["_female","(メス)"], ["_male","(オス)"],
+  ["_average","(ふつう)"], ["_small","(ちいさい)"], ["_large","(おおきい)"], ["_super","(とくだい)"],
+  ["_ice_rider","(はくば)"], ["_shadow_rider","(こくば)"],
+  ["_cornerstone","(いしずえ)"], ["_hearthflame","(かまど)"], ["_wellspring","(いど)"], ["_teal","(みどり)"],
+  ["_school","(むれた)"], ["_solo","(たんどく)"], ["_core","(コア)"], ["_meteor","(りゅうせい)"]
 ];
+
+// 英語カッコ表記のフォールバック翻訳辞書
+const PAREN_EN_TO_JA = {
+  "alolan":"アローラ", "galarian":"ガラル", "hisuian":"ヒスイ", "paldean":"パルデア",
+  "female":"メス", "male":"オス", "libre":"マスクド",
+  "combat":"パルデア格闘", "blaze":"パルデア炎", "aqua":"パルデア水",
+  "burn":"ブレイズ", "chill":"フリーズ", "douse":"アクア", "shock":"イナズマ",
+  "origin":"オリジン", "altered":"アナザー", "therian":"れいじゅう", "incarnate":"けしん",
+  "defense":"ディフェンス", "attack":"アタック", "speed":"スピード",
+  "shield":"シールド", "blade":"ブレード", "plant":"くさき", "sandy":"すなち", "trash":"ゴミ",
+  "sunny":"たいよう", "rainy":"あまみず", "snowy":"ゆきぐも",
+  "sky":"スカイ", "land":"ランド", "zen":"ダルマ", "standard":"ノーマル",
+  "aria":"ボイス", "pirouette":"ステップ", "ordinary":"いつもの", "resolute":"かくご",
+  "black":"ブラック", "white":"ホワイト", "dusk mane":"たそがれ", "dawn wings":"あかつき",
+  "crowned sword":"けんのおう", "crowned shield":"たてのおう",
+  "single strike":"いちげき", "rapid strike":"れんげき",
+  "ice rider":"はくば", "shadow rider":"こくば", "bloodmoon":"アカツキ",
+  "midday":"まひる", "midnight":"まよなか", "dusk":"たそがれ",
+  "baile":"めらめら", "pom-pom":"ぱちぱち", "pa'u":"ふらふら", "sensu":"まいまい",
+  "amped":"ハイ", "low key":"ロー", "ice":"アイス", "noice":"ナイス",
+  "full belly":"まんぷく", "hangry":"はらぺこ",
+  "confined":"いましめ", "unbound":"ときはなたれし", "complete":"パーフェクト",
+  "10%":"10%", "50%":"50%", "hero":"れきせん", "roaming":"とほ",
+  "heat":"ヒート", "wash":"ウォッシュ", "frost":"フロスト", "fan":"スピン", "mow":"カット",
+  "small":"ちいさい", "average":"ふつう", "large":"おおきい", "super":"とくだい",
+  "school":"むれた", "solo":"たんどく", "core":"コア", "meteor":"りゅうせい",
+  "overcast":"ネガ", "sunshine":"ポジ", "west":"にし", "east":"ひがし",
+  "red-striped":"あかすじ", "blue-striped":"あおすじ", "white-striped":"しろすじ",
+  "curly":"そった", "droopy":"たれた", "stretchy":"のびた"
+};
 
 const FALLBACK_DB = {
   updated: "内蔵データ",
   moves: {
     BUBBLE: { n: "あわ", t: "water", tu: 3, eg: 11, pw: 7 },
-    ROCK_SMASH: { n: "いわくだき", t: "fighting", tu: 3, eg: 7, pw: 9 },
     ICE_BEAM: { n: "れいとうビーム", t: "ice", en: 55, pw: 90 },
     PLAY_ROUGH: { n: "じゃれつく", t: "fairy", en: 60, pw: 90 },
     HYDRO_PUMP: { n: "ハイドロポンプ", t: "water", en: 75, pw: 130 },
-    ROLLOUT: { n: "ころがる", t: "rock", tu: 3, eg: 13, pw: 5 },
-    BITE: { n: "かみつく", t: "dark", tu: 1, eg: 2, pw: 4 },
-    WATER_GUN: { n: "みずでっぽう", t: "water", tu: 1, eg: 3, pw: 3 },
-    HYDRO_CANNON: { n: "ハイドロカノン", t: "water", en: 40, pw: 80 },
-    SKULL_BASH: { n: "ロケットずつき", t: "normal", en: 75, pw: 130 }
+    POISON_STING: { n: "どくばり", t: "poison", tu: 2, eg: 9, pw: 4 },
+    MUD_SHOT: { n: "マッドショット", t: "ground", tu: 2, eg: 9, pw: 4 },
+    SLUDGE_BOMB: { n: "ヘドロばくだん", t: "poison", en: 50, pw: 80 },
+    STONE_EDGE: { n: "ストーンエッジ", t: "rock", en: 55, pw: 100 },
+    EARTHQUAKE: { n: "じしん", t: "ground", en: 65, pw: 110 }
   },
   pokes: [
-    { id: "azumarill", n: "マリルリ", t: ["water","fairy"], fm: ["BUBBLE","ROCK_SMASH"], cm: ["ICE_BEAM","PLAY_ROUGH","HYDRO_PUMP"], rf: ["BUBBLE"], rc: ["ICE_BEAM","PLAY_ROUGH","HYDRO_PUMP"] },
-    { id: "blastoise", n: "カメックス", t: ["water"], fm: ["ROLLOUT","BITE","WATER_GUN"], cm: ["HYDRO_CANNON","ICE_BEAM","SKULL_BASH"], rf: ["ROLLOUT","BITE"], rc: ["HYDRO_CANNON","ICE_BEAM","SKULL_BASH"] }
+    { id: "azumarill", n: "マリルリ", t: ["water","fairy"], fm: ["BUBBLE"], cm: ["ICE_BEAM","PLAY_ROUGH","HYDRO_PUMP"], rf: ["BUBBLE"], rc: ["ICE_BEAM","PLAY_ROUGH","HYDRO_PUMP"] },
+    { id: "clodsire", n: "ドオー", t: ["poison","ground"], fm: ["POISON_STING","MUD_SHOT"], cm: ["SLUDGE_BOMB","STONE_EDGE","EARTHQUAKE"], rf: ["POISON_STING","MUD_SHOT"], rc: ["SLUDGE_BOMB","STONE_EDGE","EARTHQUAKE"] }
   ]
 };
 
 let DB = FALLBACK_DB;
-let currentId = "azumarill";
-let showMinor = false;
+let currentId = "clodsire";
 let historyIds = JSON.parse(localStorage.getItem(HIST_KEY) || "null") || [
-  "azumarill", "blastoise", "clodsire", "talonflame", "feraligatr",
+  "clodsire", "azumarill", "blastoise", "talonflame", "feraligatr",
   "gastrodon", "quagsire", "charjabug", "greninja", "sableye",
   "ninetales_alolan", "jellicent", "dudunsparce", "diggersby", "corviknight"
 ];
-let pinnedIds = JSON.parse(localStorage.getItem(PIN_KEY) || "[null, null, null]");
 
 function norm(str) {
   const kata = (str || "").replace(/[\u3041-\u3096]/g, m => String.fromCharCode(m.charCodeAt(0) + 0x60));
@@ -255,8 +311,9 @@ function calcFollowUp(eGain, startEnergy, nextCost) {
   return { count: cnt, rem: cur - nextCost };
 }
 
-// 主流・非主流の自動判定（技1）
-function getClassifiedFastMoves(poke) {
+// 主流の技1だけを厳選し、同じ(ターン数, 獲得ゲージ)を1グループに統一
+function getMainFastGroups(poke) {
+  const metaSet = new Set(poke.rf || []);
   const scored = (poke.fm || []).map(mid => {
     const m = DB.moves[mid];
     if (!m || !m.eg) return null;
@@ -265,41 +322,44 @@ function getClassifiedFastMoves(poke) {
     const dpt = ((m.pw || 0) * stab) / tu;
     const ept = m.eg / tu;
     const score = dpt + ept * 1.35;
-    const isMeta = (poke.rf || []).includes(mid);
-    return { id: mid, m, dpt, ept, score, isMeta };
+    return { id: mid, m, dpt, ept, score, isMeta: metaSet.has(mid) };
   }).filter(Boolean);
 
-  if (scored.length === 0) return { main: [], minor: [] };
+  if (scored.length === 0) return [];
   scored.sort((a, b) => (b.isMeta - a.isMeta) || (b.score - a.score));
 
-  const bestScore = Math.max(...scored.map(x => x.score));
-  const main = [];
-  const minor = [];
+  let selected = [];
+  if (scored.some(x => x.isMeta)) {
+    // ランキング採用技を軸にし、同等の超優秀技だけ補助で残す
+    const topMetaScore = Math.max(...scored.filter(x => x.isMeta).map(x => x.score));
+    selected = scored.filter(x =>
+      x.isMeta || (x.dpt + x.ept > 6.2 && x.score >= topMetaScore - 0.25)
+    );
+  } else {
+    // ランキング外ポケモンは最強技＋拮抗技（最大2つ）
+    const best = scored[0].score;
+    selected = scored.filter((x, i) =>
+      i === 0 || (x.dpt + x.ept > 5.8 && (best - x.score) <= 0.45)
+    ).slice(0, 2);
+  }
 
-  scored.forEach((x, idx) => {
-    const rawSum = x.dpt + x.ept;
-    // 明らかに弱い技（いわくだき等：dpt+eptが低い）を足切り
-    const isWeak = rawSum <= 5.2 && !x.isMeta && idx > 0;
-    const isHighEpt = x.ept >= 4.0 && (bestScore - x.score) <= 1.2;
-    const isHighDpt = x.dpt >= 4.0 && (bestScore - x.score) <= 1.6;
-    const isClose = (bestScore - x.score) <= 0.65;
-
-    if (x.isMeta || idx === 0 || (!isWeak && (isClose || isHighEpt || isHighDpt))) {
-      main.push(x);
+  // (ターン数, 獲得ゲージ) が完全一致する技1を統一（例: どくばり / マッドショット）
+  const groupMap = new Map();
+  selected.forEach(x => {
+    const key = `${x.m.tu}_${x.m.eg}`;
+    if (!groupMap.has(key)) {
+      groupMap.set(key, { tu: x.m.tu, eg: x.m.eg, moves: [x] });
     } else {
-      minor.push(x);
+      groupMap.get(key).moves.push(x);
     }
   });
 
-  // 普段はスッキリさせるため主流は最大3つまで（環境採用技は必ず残す）
-  while (main.length > 3 && !main[main.length - 1].isMeta) {
-    minor.unshift(main.pop());
-  }
-  return { main, minor };
+  return Array.from(groupMap.values());
 }
 
-// 主流・非主流の自動判定（技2）
-function getClassifiedChargedMoves(poke) {
+// 主流の技2だけを厳選（最大3〜4技）
+function getMainChargedMoves(poke) {
+  const metaSet = new Set(poke.rc || []);
   const list = (poke.cm || [])
     .filter(mid => mid !== "FRUSTRATION" && mid !== "STRUGGLE")
     .map(mid => {
@@ -307,34 +367,25 @@ function getClassifiedChargedMoves(poke) {
       if (!m || !m.en) return null;
       const stab = (poke.t || []).includes(m.t) ? 1.2 : 1.0;
       const dpe = ((m.pw || 0) * stab) / m.en;
-      const isMeta = (poke.rc || []).includes(mid);
-      // 軽くて使いやすい技＋高DPE技を評価
+      const isMeta = metaSet.has(mid);
       const score = dpe * 10 + (m.en <= 45 ? 4 : m.en <= 55 ? 2 : 0) + (m.bf ? 3 : 0);
       return { id: mid, m, score, isMeta };
     }).filter(Boolean);
 
-  list.sort((a, b) => (b.isMeta - a.isMeta) || (a.m.en - b.m.en) || (b.score - a.score));
+  if (list.length === 0) return [];
+  let selected = [];
+  if (list.some(x => x.isMeta)) {
+    selected = list.filter(x => x.isMeta);
+  } else {
+    selected = list
+      .filter(x => x.id !== "RETURN")
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+    if (selected.length === 0) selected = list.slice(0, 2);
+  }
 
-  const main = [];
-  const minor = [];
-  const hasMeta = list.some(x => x.isMeta);
-
-  list.forEach((x, idx) => {
-    if (x.isMeta) {
-      main.push(x);
-    } else if (!hasMeta && idx < 3 && x.id !== "RETURN") {
-      main.push(x);
-    } else if (hasMeta && main.length < 3 && x.id !== "RETURN" && x.score >= 16) {
-      main.push(x);
-    } else {
-      minor.push(x);
-    }
-  });
-
-  if (main.length === 0 && minor.length > 0) main.push(minor.shift());
-  // 消費ゲージが軽い順に並べて見やすくする
-  main.sort((a, b) => a.m.en - b.m.en);
-  return { main, minor };
+  selected.sort((a, b) => a.m.en - b.m.en);
+  return selected;
 }
 
 // 外部最新データ（PvPoke + 日本語図鑑）の取得と保存
@@ -347,7 +398,7 @@ async function loadDatabase(force = false) {
         const parsed = JSON.parse(cached);
         if (parsed && parsed.pokes && parsed.pokes.length > 300) {
           DB = parsed;
-          st.textContent = `オフライン対応済 (${DB.pokes.length}種 / 更新: ${DB.updated})`;
+          st.textContent = `オフライン対応 (${DB.pokes.length}種 / 更新:${DB.updated})`;
           initAfterLoad();
           return;
         }
@@ -355,13 +406,14 @@ async function loadDatabase(force = false) {
     }
   }
 
-  st.textContent = "全ポケモン＆最新技データを取得中...";
+  st.textContent = "最新データ取得中...";
   try {
-    const [gmRes, dexRes, r1500Res, r2500Res] = await Promise.all([
+    const [gmRes, dexRes, r1500Res, r2500Res, r10000Res] = await Promise.all([
       fetch("https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json"),
       fetch("https://pokemon-go-api.github.io/pokemon-go-api/api/pokedex.json"),
       fetch("https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-1500.json").catch(() => null),
-      fetch("https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-2500.json").catch(() => null)
+      fetch("https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-2500.json").catch(() => null),
+      fetch("https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-10000.json").catch(() => null)
     ]);
 
     if (!gmRes.ok) throw new Error("gamemaster取得失敗");
@@ -369,9 +421,10 @@ async function loadDatabase(force = false) {
     const dexRaw = dexRes && dexRes.ok ? await dexRes.json() : [];
     const r1500 = r1500Res && r1500Res.ok ? await r1500Res.json() : [];
     const r2500 = r2500Res && r2500Res.ok ? await r2500Res.json() : [];
+    const r10000 = r10000Res && r10000Res.ok ? await r10000Res.json() : [];
 
     // 1. 日本語ポケモン名マップ & 日本語技名マップ作成
-    const dexJaMap = {};
+    const dexJaMap = { ...EXTRA_DEX_JA };
     const moveJaMap = { ...EXTRA_MOVE_JA };
 
     const cleanName = (s) => (s || "").replace(/^(アローラ|ガラル|ヒスイ|パルデア)[\s　]+/, "").trim();
@@ -403,7 +456,7 @@ async function loadDatabase(force = false) {
       }
     });
 
-    // 2. PvPokeランキングから各ポケモンの環境採用技を収集
+    // 2. PvPokeランキングから環境主流技のみ厳格収集
     const metaFast = {};
     const metaCharge = {};
     const ingestRankings = (arr) => {
@@ -418,24 +471,26 @@ async function loadDatabase(force = false) {
           metaFast[sid].add(item.moveset[0]);
           item.moveset.slice(1).forEach(c => metaCharge[sid].add(c));
         }
-        if (item.moves && Array.isArray(item.moves.fastMoves)) {
-          const topUse = item.moves.fastMoves[0]?.uses || 0;
-          item.moves.fastMoves.forEach((fm, i) => {
-            if (i === 0 || (topUse > 0 && fm.uses >= topUse * 0.25)) metaFast[sid].add(fm.moveId);
+        // 高採用率のサブ技1・技2だけ追加（非主流はカット）
+        if (item.moves && Array.isArray(item.moves.fastMoves) && item.moves.fastMoves.length > 0) {
+          const topUse = item.moves.fastMoves[0].uses || 0;
+          item.moves.fastMoves.forEach(fm => {
+            if (topUse > 0 && fm.uses >= topUse * 0.35) metaFast[sid].add(fm.moveId);
           });
         }
-        if (item.moves && Array.isArray(item.moves.chargedMoves)) {
-          const topUse = item.moves.chargedMoves[0]?.uses || 0;
-          item.moves.chargedMoves.slice(0, 4).forEach((cm, i) => {
-            if (i < 2 || (topUse > 0 && cm.uses >= topUse * 0.2)) metaCharge[sid].add(cm.moveId);
+        if (item.moves && Array.isArray(item.moves.chargedMoves) && item.moves.chargedMoves.length > 0) {
+          const topUse = item.moves.chargedMoves[0].uses || 0;
+          item.moves.chargedMoves.slice(0, 3).forEach(cm => {
+            if (topUse > 0 && cm.uses >= topUse * 0.30) metaCharge[sid].add(cm.moveId);
           });
         }
       });
     };
     ingestRankings(r1500);
     ingestRankings(r2500);
+    ingestRankings(r10000);
 
-    // 3. 技辞書を軽量構築
+    // 3. 技辞書構築
     const movesCompact = {};
     (gm.moves || []).forEach(m => {
       const id = m.moveId;
@@ -453,26 +508,46 @@ async function loadDatabase(force = false) {
       }
     });
 
-    // 4. ポケモンリストを軽量構築（シャドウ・メガ・重複ノイズは除外）
+    // 4. ポケモンリスト構築（ノイズ・重複・英語フォルムを徹底整理）
     const seenNames = new Set();
     const pokesCompact = [];
     (gm.pokemon || []).forEach(p => {
       const sid = p.speciesId || "";
       const tags = p.tags || [];
-      if (tags.includes("shadow") || tags.includes("mega") || tags.includes("duplicate") || sid.includes("_shadow") || sid.includes("_mega") || sid.includes("_xs") || sid.includes("_xl") || sid.includes("unown_")) return;
+      // シャドウ・メガ・重複・未実装タイプ違い・コスチューム等を除外
+      if (
+        tags.includes("shadow") || tags.includes("mega") || tags.includes("duplicate") ||
+        sid.includes("_shadow") || sid.includes("_mega") || sid.includes("_xs") || sid.includes("_xl") ||
+        sid.startsWith("unown_") ||
+        (sid.startsWith("arceus_") && sid !== "arceus") ||
+        (sid.startsWith("silvally_") && sid !== "silvally") ||
+        (sid.startsWith("pikachu_") && sid !== "pikachu_libre") ||
+        sid.includes("_5th_") || sid.includes("_flying") || sid.includes("_pop_star") || sid.includes("_rock_star") || sid.includes("_phd") || sid.includes("_belle") ||
+        sid.startsWith("vivillon_") || sid.startsWith("furfrou_") || sid.startsWith("spinda_") ||
+        sid.startsWith("flabebe_") || sid.startsWith("floette_") || sid.startsWith("florges_") ||
+        sid.startsWith("deerling_") || sid.startsWith("sawsbuck_") || sid.startsWith("alcremie_") ||
+        sid.startsWith("squawkabilly_") || sid.startsWith("minior_") && !sid.endsWith("_core") && !sid.endsWith("_meteor")
+      ) return;
+
       if (!p.fastMoves || !p.fastMoves.length || !p.chargedMoves || !p.chargedMoves.length) return;
 
-      let baseJa = dexJaMap[p.dex] || p.speciesName;
+      let baseJa = dexJaMap[p.dex];
+      if (!baseJa) return; // 未定義の英語のみエントリは混入させない
+
       let suffix = "";
       for (const [key, jaLabel] of FORM_SUFFIX_JA) {
         if (sid.endsWith(key)) { suffix = jaLabel; break; }
       }
-      // サフィックス未対応の別フォルムで重複する場合は英語括弧を残す
-      let fullName = baseJa + suffix;
-      if (seenNames.has(fullName)) {
+      // サフィックス辞書にない場合、カッコ内英語を日本語翻訳
+      if (!suffix) {
         const m = (p.speciesName || "").match(/\(([^)]+)\)/);
-        if (m) fullName = `${baseJa}(${m[1]})`;
+        if (m) {
+          const enKey = m[1].trim().toLowerCase();
+          if (PAREN_EN_TO_JA[enKey]) suffix = `(${PAREN_EN_TO_JA[enKey]})`;
+        }
       }
+
+      const fullName = baseJa + suffix;
       if (seenNames.has(fullName)) return;
       seenNames.add(fullName);
 
@@ -491,12 +566,8 @@ async function loadDatabase(force = false) {
     const newDB = { updated: today, moves: movesCompact, pokes: pokesCompact };
     DB = newDB;
 
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newDB));
-    } catch (e) {
-      // 万が一容量超過してもメモリ上でそのまま動作
-    }
-    st.textContent = `最新データ保存済 (${DB.pokes.length}種 / 更新: ${today})`;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(newDB)); } catch (e) {}
+    st.textContent = `最新データ保存済 (${DB.pokes.length}種 / 更新:${today})`;
   } catch (err) {
     st.textContent = `通信エラー（内蔵データで動作中）`;
   }
@@ -505,7 +576,7 @@ async function loadDatabase(force = false) {
 
 function initAfterLoad() {
   if (!DB.pokes.some(p => p.id === currentId)) {
-    currentId = (DB.pokes.find(p => p.id === "azumarill") || DB.pokes[0]).id;
+    currentId = (DB.pokes.find(p => p.id === "clodsire") || DB.pokes[0]).id;
   }
   selectPoke(currentId, false);
 }
@@ -513,6 +584,10 @@ function initAfterLoad() {
 // 検索UI
 const searchInput = document.getElementById("searchInput");
 const dropdown = document.getElementById("dropdown");
+let isComposing = false;
+
+searchInput.addEventListener("compositionstart", () => { isComposing = true; });
+searchInput.addEventListener("compositionend", () => { isComposing = false; });
 
 searchInput.addEventListener("focus", () => {
   searchInput.select();
@@ -523,15 +598,31 @@ searchInput.addEventListener("input", () => {
   renderDropdown(searchInput.value);
   dropdown.style.display = "block";
 });
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !isComposing) {
+    const first = dropdown.querySelector(".dd-item");
+    if (first) {
+      first.click();
+      searchInput.blur();
+    }
+  }
+});
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".search-wrap")) dropdown.style.display = "none";
 });
 
 function clearSearch() {
-  searchInput.value = "";
-  searchInput.focus();
-  renderDropdown("");
-  dropdown.style.display = "block";
+  if (searchInput.value) {
+    searchInput.value = "";
+    searchInput.focus();
+    renderDropdown("");
+    dropdown.style.display = "block";
+  } else {
+    dropdown.style.display = "none";
+    const cur = DB.pokes.find(x => x.id === currentId);
+    if (cur) searchInput.value = cur.n;
+    searchInput.blur();
+  }
 }
 
 function renderDropdown(q) {
@@ -546,10 +637,10 @@ function renderDropdown(q) {
   }
   dropdown.innerHTML = "";
   list.slice(0, 60).forEach(p => {
-    const fmTop = getClassifiedFastMoves(p).main.map(x => x.m.n).join(" / ");
+    const fmNames = getMainFastGroups(p).flatMap(g => g.moves.map(x => x.m.n)).join(" / ");
     const div = document.createElement("div");
     div.className = "dd-item";
-    div.innerHTML = `<span>${p.n}</span><span class="dd-sub">${fmTop}</span>`;
+    div.innerHTML = `<span>${p.n}</span><span class="dd-sub">${fmNames}</span>`;
     div.onclick = () => {
       selectPoke(p.id, true);
       dropdown.style.display = "none";
@@ -586,68 +677,6 @@ function renderHistory() {
   });
 }
 
-// 相手パーティ固定（3枠）
-function renderPins() {
-  const grid = document.getElementById("pinGrid");
-  grid.innerHTML = "";
-  for (let i = 0; i < 3; i++) {
-    const pid = pinnedIds[i];
-    const p = pid ? DB.pokes.find(x => x.id === pid) : null;
-    const slot = document.createElement("div");
-    slot.className = "pin-slot" + (p ? " filled" : "") + (pid === currentId ? " selected" : "");
-    if (!p) {
-      slot.innerHTML = `<div class="pin-empty">相手 ${i + 1}<br>（タップで固定）</div>`;
-      slot.onclick = () => {
-        pinnedIds[i] = currentId;
-        localStorage.setItem(PIN_KEY, JSON.stringify(pinnedIds));
-        renderPins();
-        renderMain();
-      };
-    } else {
-      const fTop = getClassifiedFastMoves(p).main[0];
-      const cList = getClassifiedChargedMoves(p).main.slice(0, 2);
-      let mHtml = "";
-      if (fTop) {
-        mHtml = cList.map(c => {
-          const seq = calcSequence(fTop.m.eg, c.m.en, 1);
-          return `<div class="pin-move-row"><span class="pin-mname">${c.m.n}</span><span class="pin-cnt t-${c.m.t}">${seq[0].count}</span></div>`;
-        }).join("");
-      }
-      slot.innerHTML = `<div class="pin-name">${p.n}</div>${mHtml}`;
-      slot.onclick = () => selectPoke(pid, false);
-    }
-    grid.appendChild(slot);
-  }
-}
-
-function pinCurrent() {
-  const idx = pinnedIds.indexOf(currentId);
-  if (idx !== -1) pinnedIds[idx] = null;
-  else {
-    const empty = pinnedIds.indexOf(null);
-    if (empty !== -1) pinnedIds[empty] = currentId;
-    else { pinnedIds.shift(); pinnedIds.push(currentId); }
-  }
-  localStorage.setItem(PIN_KEY, JSON.stringify(pinnedIds));
-  renderPins();
-  renderMain();
-}
-
-function resetPins() {
-  pinnedIds = [null, null, null];
-  localStorage.setItem(PIN_KEY, JSON.stringify(pinnedIds));
-  renderPins();
-  renderMain();
-}
-
-function toggleMinor() {
-  showMinor = !showMinor;
-  const btn = document.getElementById("minorBtn");
-  btn.textContent = `非主流の技も表示: ${showMinor ? "ON" : "OFF"}`;
-  btn.className = "sub-btn" + (showMinor ? " on" : "");
-  renderMain();
-}
-
 function selectPoke(id, pushHist = true) {
   const p = DB.pokes.find(x => x.id === id);
   if (!p) return;
@@ -658,7 +687,6 @@ function selectPoke(id, pushHist = true) {
     localStorage.setItem(HIST_KEY, JSON.stringify(historyIds));
   }
   renderHistory();
-  renderPins();
   renderMain();
 }
 
@@ -670,26 +698,25 @@ function toggleFollowUp(uid) {
 function renderMain() {
   const p = DB.pokes.find(x => x.id === currentId);
   if (!p) return;
-  const isPinned = pinnedIds.includes(p.id);
 
-  const fastObj = getClassifiedFastMoves(p);
-  const chargeObj = getClassifiedChargedMoves(p);
-
-  const fastList = showMinor ? [...fastObj.main, ...fastObj.minor] : fastObj.main;
-  const chargeList = showMinor ? [...chargeObj.main, ...chargeObj.minor] : chargeObj.main;
+  const fastGroups = getMainFastGroups(p);
+  const chargeList = getMainChargedMoves(p);
 
   let groupsHtml = "";
-  fastList.forEach((f, fIdx) => {
-    const isMinorFast = fIdx >= fastObj.main.length;
+  fastGroups.forEach((grp, gIdx) => {
+    const primaryType = grp.moves[0].m.t;
+    const fastNamesHtml = grp.moves.map(x =>
+      `<span class="fast-chip"><span class="type-dot t-${x.m.t}"></span>${x.m.n}</span>`
+    ).join("");
+
     const movesHtml = chargeList.map((c, cIdx) => {
-      const seq = calcSequence(f.m.eg, c.m.en, 5);
+      const seq = calcSequence(grp.eg, c.m.en, 5);
       const first = seq[0].count;
       const firstRem = seq[0].rem;
       const seqHtml = seq.map((s, idx) => idx > 0 && s.count < first ? `<span class="minus">${s.count}</span>` : s.count).join(" - ");
 
-      // 1発撃って余ったゲージから、各技を撃つための追撃回数計算
       const fuRows = chargeList.map(nextC => {
-        const fu = calcFollowUp(f.m.eg, firstRem, nextC.m.en);
+        const fu = calcFollowUp(grp.eg, firstRem, nextC.m.en);
         return `
           <div class="fu-row">
             <span>→ ${nextC.m.n} (${nextC.m.en})</span>
@@ -698,7 +725,7 @@ function renderMain() {
         `;
       }).join("");
 
-      const uid = `fu_${fIdx}_${cIdx}`;
+      const uid = `fu_${gIdx}_${cIdx}`;
       return `
         <div class="move-wrap">
           <div class="move-row" onclick="toggleFollowUp('${uid}')">
@@ -724,10 +751,10 @@ function renderMain() {
 
     groupsHtml += `
       <div class="fast-group">
-        <div class="fast-box ${isMinorFast ? "minor" : ""}">
-          <div class="turn-badge t-${f.m.t}">${f.m.tu}</div>
-          <div class="fast-name">${f.m.n}</div>
-          <div class="fast-meta">${f.m.tu}T / ゲージ+${f.m.eg}</div>
+        <div class="fast-box">
+          <div class="turn-badge t-${primaryType}">${grp.tu}</div>
+          <div class="fast-names">${fastNamesHtml}</div>
+          <div class="fast-meta">${grp.tu}T / +${grp.eg}</div>
         </div>
         ${movesHtml}
       </div>
@@ -737,7 +764,6 @@ function renderMain() {
   document.getElementById("mainCard").innerHTML = `
     <div class="card-top">
       <div class="poke-title">${p.n}</div>
-      <button class="pin-btn" onclick="pinCurrent()">${isPinned ? "★ 固定解除" : "＋ 相手固定"}</button>
     </div>
     ${groupsHtml}
   `;
