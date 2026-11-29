@@ -808,6 +808,10 @@ function initAfterLoad(statusPrefix = "オフライン対応", isErr = false) {
   if (currentId && !validIds.has(currentId)) {
     currentId = null;
   }
+   if (!currentId && historyIds.length > 0 && validIds.has(historyIds[0])) {
+    currentId = historyIds[0];
+  }
+
   if (currentId) {
     selectPoke(currentId, false);
   } else {
