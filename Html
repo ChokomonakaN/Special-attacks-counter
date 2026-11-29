@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GBL 爆速技カウント</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #121417; color: #f5f5f5; padding: 8px; font-size: 13px; }
+
+  /* 検索バー */
+  .search-wrap { position: relative; margin-bottom: 8px; }
+  .search-input { width: 100%; height: 42px; padding: 0 36px 0 12px; font-size: 16px; font-weight: bold; border: 2px solid #374151; border-radius: 8px; background: #1f242b; color: #fff; }
+  .search-input:focus { outline: none; border-color: #38bdf8; }
+  .clear-btn { position: absolute; right: 6px; top: 6px; width: 30px; height: 30px; border: none; border-radius: 6px; background: #374151; color: #ddd; font-size: 15px; font-weight: bold; cursor: pointer; }
+  .dropdown { display: none; position: absolute; top: 44px; left: 0; right: 0; max-height: 260px; overflow-y: auto; background: #1f242b; border: 2px solid #38bdf8; border-radius: 8px; z-index: 100; box-shadow: 0 8px 20px rgba(0,0,0,0.6); }
+  .dd-item { padding: 11px 12px; font-size: 15px; border-bottom: 1px solid #2d343e; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .dd-item:active { background: #2b3544; }
+  .dd-fast { font-size: 12px; color: #9ca3af; }
+
+  /* 2x2 履歴バー */
+  .hist-bar { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+  .hist-bar::-webkit-scrollbar { display: none; }
+  .hist-item { flex: 0 0 42px; height: 42px; background: #1f242b; border: 1.5px solid #374151; border-radius: 7px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; font-size: 13px; font-weight: bold; line-height: 1.05; color: #e5e7eb; cursor: pointer; padding: 2px; }
+  .hist-item.active { border-color: #38bdf8; background: #172a3a; }
+  .hist-item .hist-tag { color: #38bdf8; }
+
+  /* 相手パーティ3体 ピン留めエリア */
+  .pin-section { background: #1a1f26; border: 1px solid #2d343e; border-radius: 8px; padding: 6px; margin-bottom: 10px; }
+  .pin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 11px; color: #9ca3af; }
+  .pin-reset { background: #2d343e; border: none; color: #d1d5db; padding: 2px 8px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+  .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .pin-slot { background: #12151a; border: 1.5px dashed #374151; border-radius: 6px; padding: 6px 4px; min-height: 76px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+  .pin-slot.filled { border-style: solid; border-color: #4b5563; background: #222831; }
+  .pin-slot.selected { border-color: #f59e0b; box-shadow: 0 0 0 1px #f59e0b; }
+  .pin-name { font-size: 12px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; text-align: center; }
+  .pin-empty { font-size: 11px; color: #6b7280; text-align: center; margin: auto 0; }
+  .pin-move-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; margin-top: 2px; }
+  .pin-mname { color: #d1d5db; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68%; }
+  .pin-cnt { font-weight: bold; color: #fff; padding: 0 4px; border-radius: 3px; font-size: 12px; }
+
+  /* メイン表示カード */
+  .main-card { background: #1e232a; border: 1px solid #323a45; border-radius: 10px; padding: 12px; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #2d343e; }
+  .poke-title { font-size: 20px; font-weight: 800; color: #fff; }
+  .pin-btn { background: #f59e0b; color: #111; border: none; border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .pin-btn:active { opacity: 0.8; }
+
+  .fast-box { display: flex; align-items: center; gap: 8px; background: #14181d; padding: 8px 10px; border-radius: 7px; margin-bottom: 10px; }
+  .turn-badge { width: 26px; height: 26px; border-radius: 50%; background: #374151; color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .fast-name { font-size: 15px; font-weight: bold; color: #e5e7eb; }
+  .fast-sub { font-size: 11px; color: #9ca3af; margin-left: auto; }
+
+  .move-row { display: flex; align-items: center; gap: 12px; background: #262c35; padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; }
+  .move-row:last-child { margin-bottom: 0; }
+  .cnt-circle { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; color: #fff; flex-shrink: 0; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  .move-info { flex: 1; min-width: 0; }
+  .move-name { font-size: 16px; font-weight: bold; color: #fff; margin-bottom: 3px; }
+  .move-seq { font-size: 15px; font-weight: 700; color: #cbd5e1; letter-spacing: 0.5px; }
+  .move-seq span.minus { color: #38bdf8; }
+
+  /* タイプカラー */
+  .t-normal   { background: #9099a1; }
+  .t-fire     { background: #ff9c54; }
+  .t-water    { background: #4d90d5; }
+  .t-electric { background: #e5c531; color: #111 !important; text-shadow: none !important; }
+  .t-grass    { background: #63bb5b; }
+  .t-ice      { background: #74cec0; color: #111 !important; text-shadow: none !important; }
+  .t-fighting { background: #ce4069; }
+  .t-poison   { background: #ab6ac8; }
+  .t-ground   { background: #d97746; }
+  .t-flying   { background: #8fa8dd; }
+  .t-psychic  { background: #f97176; }
+  .t-bug      { background: #90c12c; }
+  .t-rock     { background: #c7b78b; color: #111 !important; text-shadow: none !important; }
+  .t-ghost    { background: #5269ac; }
+  .t-dragon   { background: #0a6dc4; }
+  .t-dark     { background: #5a5366; }
+  .t-steel    { background: #5a8ea1; }
+  .t-fairy    { background: #ec8fe6; color: #111 !important; text-shadow: none !important; }
+</style>
+</head>
+<body>
+
+<div class="search-wrap">
+  <input type="text" id="searchInput" class="search-input" placeholder="ポケモン名で検索（例: まりるり / ちら）" autocomplete="off">
+  <button class="clear-btn" onclick="clearSearch()">×</button>
+  <div id="dropdown" class="dropdown"></div>
+</div>
+
+<div class="hist-bar" id="histBar"></div>
+
+<div class="pin-section">
+  <div class="pin-header">
+    <span>相手パーティ固定（タップで詳細表示）</span>
+    <button class="pin-reset" onclick="resetPins()">リセット</button>
+  </div>
+  <div class="pin-grid" id="pinGrid"></div>
+</div>
+
+<div id="mainCard" class="main-card"></div>
+
+<script>
+const COUNT_DATA = [
+  { id: "mimikyu", name: "ミミッキュ", fast: "シャドークロー", turn: 2, ftype: "ghost", moves: [
+    { name: "かげうち", type: "ghost", seq: [7,6,6,6,7] },
+    { name: "かみなり", type: "electric", seq: [8,7,8,7,8] },
+    { name: "じゃれつく", type: "fairy", seq: [8,7,8,7,8] }
+  ]},
+  { id: "cramorant", name: "ウッウ", fast: "つつく", turn: 2, ftype: "flying", moves: [
+    { name: "ダイビング", type: "water", seq: [5,5,5,5,5] },
+    { name: "そらをとぶ", type: "flying", seq: [6,6,5,6,6] },
+    { name: "なみのり", type: "water", seq: [6,6,5,6,6] }
+  ]},
+  { id: "melmetal", name: "メルメタル", fast: "でんきショック", turn: 2, ftype: "electric", moves: [
+    { name: "ダブルパンツァー", type: "steel", seq: [4,4,4,4,4] },
+    { name: "いわなだれ", type: "rock", seq: [5,5,5,5,5] },
+    { name: "ばくれつパンチ", type: "fighting", seq: [5,5,5,5,5] }
+  ]},
+  { id: "altaria", name: "チルタリス", fast: "りゅうのいぶき", turn: 1, ftype: "dragon", moves: [
+    { name: "ゴッドバード", type: "flying", seq: [13,12,13,12,13] },
+    { name: "ムーンフォース", type: "fairy", seq: [13,12,13,12,13] },
+    { name: "かえんほうしゃ", type: "fire", seq: [14,14,14,13,14] }
+  ]},
+  { id: "dudunsparce", name: "ノココッチ", fast: "ころがる", turn: 3, ftype: "rock", moves: [
+    { name: "ドリルライナー", type: "ground", seq: [4,3,3,3,3] },
+    { name: "いわなだれ", type: "rock", seq: [4,3,4,3,4] }
+  ]},
+  { id: "quagsire", name: "ヌオー", fast: "マッドショット", turn: 2, ftype: "ground", moves: [
+    { name: "アクアテール", type: "water", seq: [4,4,4,4,4] },
+    { name: "どろばくだん", type: "ground", seq: [5,5,5,5,5] },
+    { name: "ストーンエッジ", type: "rock", seq: [7,6,6,6,6] }
+  ]},
+  { id: "marowak_a", name: "ガラガラ(アローラ)", fast: "どろかけ", turn: 3, ftype: "ground", moves: [
+    { name: "ホネこんぼう", type: "ground", seq: [4,3,4,3,4] },
+    { name: "いわなだれ", type: "rock", seq: [5,4,5,4,5] }
+  ]},
+  { id: "charjabug", name: "デンヂムシ", fast: "ボルトチェンジ", turn: 4, ftype: "electric", moves: [
+    { name: "ほうでん", type: "electric", seq: [3,2,3,2,3] },
+    { name: "シザークロス", type: "bug", seq: [3,2,3,2,3] }
+  ]},
+  { id: "clodsire", name: "ドオー", fast: "どくばり", turn: 2, ftype: "poison", moves: [
+    { name: "ヘドロばくだん", type: "poison", seq: [6,6,5,6,5] },
+    { name: "ストーンエッジ", type: "rock", seq: [7,6,6,6,6] },
+    { name: "じしん", type: "ground", seq: [8,7,7,7,8] }
+  ]},
+  { id: "florges", name: "フラージェス", fast: "ようせいのかぜ", turn: 2, ftype: "fairy", moves: [
+    { name: "くさわけ", type: "grass", seq: [5,5,5,5,5] },
+    { name: "ひやみず", type: "water", seq: [5,5,5,5,5] },
+    { name: "ムーンフォース", type: "fairy", seq: [6,6,5,6,5] }
+  ]},
+  { id: "tinkaton", name: "デカヌチャン", fast: "ようせいのかぜ", turn: 2, ftype: "fairy", moves: [
+    { name: "じならし", type: "ground", seq: [7,6,6,6,6] },
+    { name: "じゃれつく", type: "fairy", seq: [7,7,6,7,7] },
+    { name: "デカハンマー", type: "steel", seq: [7,7,6,7,7] }
+  ]},
+  { id: "ninetales", name: "キュウコン", fast: "ひのこ", turn: 2, ftype: "fire", moves: [
+    { name: "ウェザーボール", type: "fire", seq: [4,4,4,4,4] },
+    { name: "エナジーボール", type: "grass", seq: [5,5,5,5,5] }
+  ]},
+  { id: "carbink", name: "メレシー", fast: "いわおとし", turn: 3, ftype: "rock", moves: [
+    { name: "いわなだれ", type: "rock", seq: [9,9,9,9,9] },
+    { name: "ムーンフォース", type: "fairy", seq: [10,10,10,10,10] }
+  ]},
+  { id: "corviknight", name: "アーマーガア", fast: "すなかけ", turn: 1, ftype: "ground", moves: [
+    { name: "エアカッター", type: "flying", seq: [10,10,10,10,10] },
+    { name: "アイアンヘッド", type: "steel", seq: [13,12,13,12,13] },
+    { name: "しっぺがえし", type: "dark", seq: [15,15,14,15,15] }
+  ]},
+  { id: "diggersby", name: "ホルード", fast: "マッドショット", turn: 2, ftype: "ground", moves: [
+    { name: "ほのおのパンチ", type: "fire", seq: [5,4,5,4,5] },
+    { name: "ねっさのだいち", type: "ground", seq: [6,6,5,6,5] }
+  ]},
+  { id: "azumarill", name: "マリルリ", fast: "あわ", turn: 3, ftype: "water", moves: [
+    { name: "れいとうビーム", type: "ice", seq: [5,5,5,5,5] },
+    { name: "じゃれつく", type: "fairy", seq: [6,5,6,5,6] },
+    { name: "ハイドロポンプ", type: "water", seq: [7,7,7,7,7] }
+  ]},
+  { id: "electrode_h", name: "マルマイン(ヒスイ)", fast: "でんきショック", turn: 2, ftype: "electric", moves: [
+    { name: "エナジーボール", type: "grass", seq: [5,5,5,5,5] },
+    { name: "ワイルドボルト", type: "electric", seq: [5,5,5,5,5] }
+  ]},
+  { id: "morpeko", name: "モルペコ", fast: "でんきショック", turn: 2, ftype: "electric", moves: [
+    { name: "サイコファング", type: "psychic", seq: [4,4,4,4,4] },
+    { name: "オーラぐるま", type: "electric", seq: [5,5,5,5,5] }
+  ]},
+  { id: "vigoroth", name: "ヤルキモノ", fast: "ひっかく", turn: 1, ftype: "normal", moves: [
+    { name: "スピードスター", type: "normal", seq: [9,9,9,8,9] },
+    { name: "かみなりパンチ", type: "electric", seq: [10,10,10,10,10] },
+    { name: "れいとうパンチ", type: "ice", seq: [10,10,10,10,10] }
+  ]},
+  { id: "stunfisk_g", name: "マッギョ(ガラル)", fast: "でんきショック", turn: 2, ftype: "electric", moves: [
+    { name: "ほうでん", type: "electric", seq: [5,4,5,4,5] },
+    { name: "どろばくだん", type: "ground", seq: [5,5,5,5,5] }
+  ]},
+  { id: "forretress", name: "フォレトス", fast: "ボルトチェンジ", turn: 4, ftype: "electric", moves: [
+    { name: "すなじごく", type: "ground", seq: [3,3,3,3,3] },
+    { name: "がんせきふうじ", type: "rock", seq: [4,3,3,3,3] }
+  ]},
+  { id: "araquanid", name: "オニシズクモ", fast: "まとわりつく", turn: 3, ftype: "bug", moves: [
+    { name: "ミラーコート", type: "psychic", seq: [4,4,4,3,4] },
+    { name: "みずのはどう", type: "water", seq: [5,4,4,4,4] },
+    { name: "バブルこうせん", type: "water", seq: [5,4,4,4,4] }
+  ]},
+  { id: "jellicent", name: "ブルンゲル", fast: "たたりめ", turn: 3, ftype: "ghost", moves: [
+    { name: "なみのり", type: "water", seq: [4,3,4,3,4] },
+    { name: "シャドーボール", type: "ghost", seq: [4,4,4,4,4] },
+    { name: "バブルこうせん", type: "water", seq: [4,4,4,4,4] }
+  ]},
+  { id: "fearow", name: "オニドリル", fast: "つつく", turn: 2, ftype: "flying", moves: [
+    { name: "ドリルくちばし", type: "flying", seq: [5,5,5,5,5] },
+    { name: "ドリルライナー", type: "ground", seq: [5,5,5,5,5] }
+  ]},
+  { id: "blastoise_bite", name: "カメックス(かみつく)", fast: "かみつく", turn: 1, ftype: "dark", moves: [
+    { name: "ハイドロカノン", type: "water", seq: [10,10,10,10,10] },
+    { name: "れいとうビーム", type: "ice", seq: [14,14,14,13,14] },
+    { name: "ロケットずつき", type: "normal", seq: [19,19,19,18,19] }
+  ]},
+  { id: "talonflame", name: "ファイアロー", fast: "やきつくす", turn: 5, ftype: "fire", moves: [
+    { name: "そらをとぶ", type: "flying", seq: [3,2,2,2,3] },
+    { name: "ニトロチャージ", type: "fire", seq: [3,2,3,2,3] },
+    { name: "ブレイブバード", type: "flying", seq: [3,3,3,2,3] }
+  ]},
+  { id: "jumpluff", name: "ワタッコ", fast: "ようせいのかぜ", turn: 2, ftype: "fairy", moves: [
+    { name: "エナジーボール", type: "grass", seq: [5,5,5,5,5] },
+    { name: "アクロバット", type: "flying", seq: [7,6,6,6,6] }
+  ]},
+  { id: "ninetales_a", name: "キュウコン(アローラ)", fast: "こなゆき", turn: 2, ftype: "ice", moves: [
+    { name: "ウェザーボール", type: "ice", seq: [5,4,5,4,4] },
+    { name: "ひやみず", type: "water", seq: [6,6,5,6,6] },
+    { name: "マジカルシャイン", type: "fairy", seq: [7,7,7,7,7] }
+  ]},
+  { id: "thievul", name: "フォクスライ", fast: "ふいうち", turn: 2, ftype: "dark", moves: [
+    { name: "つじぎり", type: "dark", seq: [5,5,5,5,5] },
+    { name: "こごえるかぜ", type: "ice", seq: [7,6,7,6,7] }
+  ]},
+  { id: "hydreigon", name: "サザンドラ", fast: "りゅうのいぶき", turn: 1, ftype: "dragon", moves: [
+    { name: "ぶんまわす", type: "dark", seq: [9,9,9,8,9] },
+    { name: "あくのはどう", type: "dark", seq: [12,11,11,11,12] },
+    { name: "そらをとぶ", type: "flying", seq: [12,11,11,11,12] }
+  ]},
+  { id: "greninja", name: "ゲッコウガ", fast: "みずしゅりけん", turn: 3, ftype: "water", moves: [
+    { name: "つじぎり", type: "dark", seq: [3,2,3,2,3] },
+    { name: "ぶんまわす", type: "dark", seq: [3,2,3,2,3] },
+    { name: "ハイドロカノン", type: "water", seq: [3,3,3,3,3] }
+  ]},
+  { id: "sableye", name: "ヤミラミ", fast: "シャドークロー", turn: 2, ftype: "ghost", moves: [
+    { name: "イカサマ", type: "dark", seq: [5,5,5,5,5] },
+    { name: "ドレインパンチ", type: "fighting", seq: [5,5,5,5,5] }
+  ]},
+  { id: "gastrodon", name: "トリトドン", fast: "どろかけ", turn: 3, ftype: "ground", moves: [
+    { name: "のしかかり", type: "normal", seq: [4,4,4,4,4] },
+    { name: "だいちのちから", type: "ground", seq: [5,5,5,5,5] },
+    { name: "みずのはどう", type: "water", seq: [5,5,5,5,5] }
+  ]},
+  { id: "snorlax", name: "カビゴン", fast: "サイコウェーブ", turn: 1, ftype: "psychic", moves: [
+    { name: "のしかかり", type: "normal", seq: [10,10,10,10,10] },
+    { name: "ばかぢから", type: "fighting", seq: [10,10,10,10,10] },
+    { name: "じしん", type: "ground", seq: [17,16,16,16,17] }
+  ]},
+  { id: "cradily", name: "ユレイドル", fast: "タネマシンガン", turn: 3, ftype: "grass", moves: [
+    { name: "がんせきふうじ", type: "rock", seq: [4,4,4,4,4] },
+    { name: "くさむすび", type: "grass", seq: [4,4,4,4,4] }
+  ]},
+  { id: "cursola", name: "サニゴーン", fast: "おどろかす", turn: 3, ftype: "ghost", moves: [
+    { name: "ナイトヘッド", type: "ghost", seq: [5,4,5,4,5] },
+    { name: "パワージェム", type: "rock", seq: [5,5,5,5,5] }
+  ]},
+  { id: "rillaboom", name: "ゴリランダー", fast: "ひっかく", turn: 1, ftype: "normal", moves: [
+    { name: "ドラムアタック", type: "grass", seq: [9,9,9,8,9] },
+    { name: "だいちのちから", type: "ground", seq: [13,12,13,12,13] }
+  ]},
+  { id: "feraligatr", name: "オーダイル", fast: "シャドークロー", turn: 2, ftype: "ghost", moves: [
+    { name: "ハイドロカノン", type: "water", seq: [5,5,5,5,5] },
+    { name: "れいとうビーム", type: "ice", seq: [7,7,7,7,7] }
+  ]},
+  { id: "houndoom", name: "ヘルガー", fast: "やきつくす", turn: 5, ftype: "fire", moves: [
+    { name: "イカサマ", type: "dark", seq: [2,2,2,2,2] },
+    { name: "かみくだく", type: "dark", seq: [3,2,2,2,3] },
+    { name: "くさわけ", type: "grass", seq: [3,2,2,2,3] }
+  ]},
+  { id: "empoleon", name: "エンペルト", fast: "きんぞくおん", turn: 2, ftype: "steel", moves: [
+    { name: "ドリルくちばし", type: "flying", seq: [5,5,5,5,5] },
+    { name: "ハイドロカノン", type: "water", seq: [5,5,5,5,5] }
+  ]},
+  { id: "seismitoad", name: "ガマゲロゲ", fast: "マッドショット", turn: 2, ftype: "ground", moves: [
+    { name: "だくりゅう", type: "water", seq: [4,4,4,4,4] },
+    { name: "こごえるかぜ", type: "ice", seq: [5,5,5,5,5] },
+    { name: "だいちのちから", type: "ground", seq: [6,6,5,6,5] }
+  ]},
+  { id: "blastoise_roll", name: "カメックス(ころがる)", fast: "ころがる", turn: 3, ftype: "rock", moves: [
+    { name: "ハイドロカノン", type: "water", seq: [4,3,3,3,3] },
+    { name: "れいとうビーム", type: "ice", seq: [5,4,4,4,5] },
+    { name: "ロケットずつき", type: "normal", seq: [6,6,6,6,5] }
+  ]},
+  { id: "cradily_acid", name: "ユレイドル(ようかいえき)", fast: "ようかいえき", turn: 2, ftype: "poison", moves: [
+    { name: "がんせきふうじ", type: "rock", seq: [7,6,6,6,7] },
+    { name: "くさむすび", type: "grass", seq: [7,6,6,6,7] }
+  ]},
+  { id: "chesnaught", name: "ブリガロン", fast: "けたぐり", turn: 2, ftype: "fighting", moves: [
+    { name: "かみなりパンチ", type: "electric", seq: [5,5,5,5,5] },
+    { name: "ばかぢから", type: "fighting", seq: [5,5,5,5,5] },
+    { name: "ハードプラント", type: "grass", seq: [6,6,5,6,6] }
+  ]}
+];
+
+const DEFAULT_HIST = [
+  "azumarill", "clodsire", "talonflame", "feraligatr", "gastrodon",
+  "quagsire", "charjabug", "greninja", "sableye", "ninetales_a",
+  "jellicent", "dudunsparce", "diggersby", "corviknight", "altaria"
+];
+
+let currentId = "azumarill";
+let historyIds = JSON.parse(localStorage.getItem("pogo_cnt_hist_v1") || "null") || DEFAULT_HIST;
+let pinnedIds = JSON.parse(localStorage.getItem("pogo_cnt_pins_v1") || "[null, null, null]");
+
+function norm(str) {
+  const kata = str.replace(/[\u3041-\u3096]/g, m => String.fromCharCode(m.charCodeAt(0) + 0x60));
+  const smallMap = { "ァ":"ア","ィ":"イ","ゥ":"ウ","ェ":"エ","ォ":"オ","ッ":"ツ","ャ":"ヤ","ュ":"ユ","ョ":"ヨ","ヮ":"ワ" };
+  return kata.replace(/[ァィゥェォッャュョヮ]/g, m => smallMap[m] || m);
+}
+
+const searchInput = document.getElementById("searchInput");
+const dropdown = document.getElementById("dropdown");
+
+searchInput.addEventListener("focus", () => {
+  searchInput.select();
+  renderDropdown(searchInput.value);
+  dropdown.style.display = "block";
+});
+
+searchInput.addEventListener("input", () => {
+  renderDropdown(searchInput.value);
+  dropdown.style.display = "block";
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".search-wrap")) {
+    dropdown.style.display = "none";
+  }
+});
+
+function clearSearch() {
+  searchInput.value = "";
+  searchInput.focus();
+  renderDropdown("");
+  dropdown.style.display = "block";
+}
+
+function renderDropdown(q) {
+  const nq = norm(q.trim());
+  const list = COUNT_DATA.filter(p => !nq || norm(p.name).includes(nq) || norm(p.fast).includes(nq));
+  dropdown.innerHTML = "";
+  list.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "dd-item";
+    div.innerHTML = `<span>${p.name}</span><span class="dd-fast">${p.fast}(${p.turn}T)</span>`;
+    div.onclick = () => {
+      selectPoke(p.id);
+      dropdown.style.display = "none";
+    };
+    dropdown.appendChild(div);
+  });
+}
+
+function getHistChars(name) {
+  const m = name.match(/^([^\(（]+)[\(（]([^\)）]+)[\)）]/);
+  if (m) {
+    const base = m[1].slice(0, 3).padEnd(3, "　");
+    const tag = m[2].slice(0, 1);
+    return [base[0], base[1], base[2], tag];
+  }
+  const s = name.slice(0, 4).padEnd(4, "　");
+  return [s[0], s[1], s[2], null, s[3]];
+}
+
+function renderHistory() {
+  const bar = document.getElementById("histBar");
+  bar.innerHTML = "";
+  historyIds.forEach(id => {
+    const p = COUNT_DATA.find(x => x.id === id);
+    if (!p) return;
+    const ch = getHistChars(p.name);
+    const item = document.createElement("div");
+    item.className = "hist-item" + (id === currentId ? " active" : "");
+    const c4 = ch[3] ? `<span class="hist-tag">${ch[3]}</span>` : `<span>${ch[4]}</span>`;
+    item.innerHTML = `<span>${ch[0]}</span><span>${ch[1]}</span><span>${ch[2]}</span>${c4}`;
+    item.onclick = () => selectPoke(id);
+    bar.appendChild(item);
+  });
+}
+
+function renderPins() {
+  const grid = document.getElementById("pinGrid");
+  grid.innerHTML = "";
+  for (let i = 0; i < 3; i++) {
+    const pid = pinnedIds[i];
+    const p = pid ? COUNT_DATA.find(x => x.id === pid) : null;
+    const slot = document.createElement("div");
+    slot.className = "pin-slot" + (p ? " filled" : "") + (pid === currentId ? " selected" : "");
+    if (!p) {
+      slot.innerHTML = `<div class="pin-empty">相手 ${i + 1}<br>（空き）</div>`;
+      slot.onclick = () => pinToSlot(i, currentId);
+    } else {
+      let mHtml = p.moves.slice(0, 2).map(m => `
+        <div class="pin-move-row">
+          <span class="pin-mname">${m.name}</span>
+          <span class="pin-cnt t-${m.type}">${m.seq[0]}</span>
+        </div>
+      `).join("");
+      slot.innerHTML = `<div class="pin-name">${p.name}</div>${mHtml}`;
+      slot.onclick = () => selectPoke(pid);
+    }
+    grid.appendChild(slot);
+  }
+}
+
+function pinCurrent() {
+  const existingIdx = pinnedIds.indexOf(currentId);
+  if (existingIdx !== -1) {
+    pinnedIds[existingIdx] = null;
+  } else {
+    const emptyIdx = pinnedIds.indexOf(null);
+    if (emptyIdx !== -1) {
+      pinnedIds[emptyIdx] = currentId;
+    } else {
+      pinnedIds.shift();
+      pinnedIds.push(currentId);
+    }
+  }
+  localStorage.setItem("pogo_cnt_pins_v1", JSON.stringify(pinnedIds));
+  renderPins();
+  renderMain();
+}
+
+function pinToSlot(slotIdx, id) {
+  pinnedIds[slotIdx] = id;
+  localStorage.setItem("pogo_cnt_pins_v1", JSON.stringify(pinnedIds));
+  renderPins();
+  renderMain();
+}
+
+function resetPins() {
+  pinnedIds = [null, null, null];
+  localStorage.setItem("pogo_cnt_pins_v1", JSON.stringify(pinnedIds));
+  renderPins();
+  renderMain();
+}
+
+function selectPoke(id) {
+  currentId = id;
+  const p = COUNT_DATA.find(x => x.id === id);
+  if (!p) return;
+  searchInput.value = p.name;
+
+  historyIds = [id, ...historyIds.filter(x => x !== id)].slice(0, 20);
+  localStorage.setItem("pogo_cnt_hist_v1", JSON.stringify(historyIds));
+
+  renderHistory();
+  renderPins();
+  renderMain();
+}
+
+function renderMain() {
+  const p = COUNT_DATA.find(x => x.id === currentId);
+  if (!p) return;
+  const isPinned = pinnedIds.includes(p.id);
+
+  const movesHtml = p.moves.map(m => {
+    const first = m.seq[0];
+    const seqHtml = m.seq.map((n, idx) => idx > 0 && n < first ? `<span class="minus">${n}</span>` : n).join(" - ");
+    return `
+      <div class="move-row">
+        <div class="cnt-circle t-${m.type}">${first}</div>
+        <div class="move-info">
+          <div class="move-name">${m.name}</div>
+          <div class="move-seq">${seqHtml}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("mainCard").innerHTML = `
+    <div class="card-top">
+      <div class="poke-title">${p.name}</div>
+      <button class="pin-btn" onclick="pinCurrent()">${isPinned ? "★ 固定解除" : "＋ 相手パーティ固定"}</button>
+    </div>
+    <div class="fast-box">
+      <div class="turn-badge t-${p.ftype}">${p.turn}</div>
+      <div class="fast-name">${p.fast}</div>
+      <div class="fast-sub">${p.turn}ターン技</div>
+    </div>
+    ${movesHtml}
+  `;
+}
+
+selectPoke(currentId);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
