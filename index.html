@@ -55,14 +55,16 @@
   .cnt-row:active { background: #f5f5f5; }
   .fast-col { width: 102px; flex-shrink: 0; font-size: 12px; font-weight: bold; color: #444; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cnt-num { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; color: #fff; flex-shrink: 0; }
-  .cnt-num.lg { width: 38px; height: 38px; font-size: 20px; }
   .move-seq { flex: 1; font-size: 14px; font-weight: bold; color: #222; letter-spacing: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .move-seq .minus { color: #d32f2f; }
-  .rem-txt { font-size: 11px; color: #666; white-space: nowrap; flex-shrink: 0; }
+  .rem-wrap { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .rem-txt { font-size: 11px; color: #666; white-space: nowrap; }
+  .fu-arrow { font-size: 10px; color: #aaa; display: inline-block; transition: transform 0.15s; }
+  .cnt-row-wrap.open .fu-arrow { transform: rotate(180deg); color: #555; }
 
   /* タップ展開：追撃計算 */
   .followup-box { display: none; background: #f9f9f9; border-top: 1px dashed #ddd; padding: 7px 10px; font-size: 12px; }
-  .followup-box.open { display: block; }
+  .cnt-row-wrap.open .followup-box { display: block; }
   .fu-title { color: #555; font-weight: bold; margin-bottom: 4px; font-size: 11.5px; }
   .fu-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid #eee; }
   .fu-row:last-child { border-bottom: none; }
@@ -74,6 +76,7 @@
   .footer-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 8px; border-top: 1px solid #eee; gap: 8px; }
   .status-txt { font-size: 11px; color: #888; }
   .sub-btn { background: #f5f5f5; border: 1px solid #ccc; color: #444; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
+  .sub-btn:disabled { opacity: 0.5; }
 
   /* タイプカラー */
   .t-normal   { background: #8c959d; }
@@ -112,11 +115,11 @@
 
 <div class="footer-bar">
   <div id="statusTxt" class="status-txt">データ確認中...</div>
-  <button type="button" class="sub-btn" onclick="loadDatabase(true)">最新データ更新</button>
+  <button type="button" id="updateBtn" class="sub-btn" onclick="loadDatabase(true)">最新データ更新</button>
 </div>
 
 <script>
-const STORAGE_KEY = "pogo_gbl_db_v7";
+const STORAGE_KEY = "pogo_gbl_db_v8";
 const HIST_KEY = "pogo_cnt_hist_v3";
 
 const FORCE_CHARGED = {
@@ -244,14 +247,16 @@ const EXTRA_MOVE_JA = {
   FLYING_PRESS:"フライングプレス", METEOR_BEAM:"メテオビーム", POLTERGEIST:"ポルターガイスト",
   BOOMBURST:"ばくおんぱ", CRUSH_CLAW:"ブレイククロー", THUNDERBOLT:"10まんボルト",
   FLASH_CANNON:"ラスターカノン", SACRED_FIRE:"せいなるほのお", AEROBLAST:"エアロブラスト",
-  DRAGON_ASCENT:"ガリョウテンセイ", PRECIPICE_BLADES:"だんがいのつるぎ", ORIGIN_PULSE:"こんげんのはどう"
+  DRAGON_ASCENT:"ガリョウテンセイ", PRECIPICE_BLADES:"だんがいのつるぎ", ORIGIN_PULSE:"こんげんのはどう",
+  DYNAMAX_CANNON:"ダイマックスほう", PSYSHIELD_BASH:"バリアーラッシュ", DIRE_CLAW:"フェイタルクロー"
 };
 
 const FORM_SUFFIX_JA = [
   ["_paldean_combat","(パルデア格闘)"], ["_paldean_blaze","(パルデア炎)"], ["_paldean_aqua","(パルデア水)"],
   ["_combat","(パルデア格闘)"], ["_blaze","(パルデア炎)"], ["_aqua","(パルデア水)"],
   ["_alolan","(アローラ)"], ["_galarian","(ガラル)"], ["_hisuian","(ヒスイ)"], ["_paldean","(パルデア)"],
-  ["_libre","(マスクド)"], ["_burn","(ブレイズ)"], ["_chill","(フリーズ)"], ["_douse","(アクア)"], ["_shock","(イナズマ)"],
+  ["_armored","(アーマード)"], ["_libre","(マスクド)"],
+  ["_burn","(ブレイズ)"], ["_chill","(フリーズ)"], ["_douse","(アクア)"], ["_shock","(イナズマ)"],
   ["_origin","(オリジン)"], ["_altered","(アナザー)"], ["_therian","(れいじゅう)"], ["_incarnate","(けしん)"],
   ["_defense","(ディフェンス)"], ["_attack","(アタック)"], ["_speed","(スピード)"],
   ["_shield","(シールド)"], ["_blade","(ブレード)"], ["_bloodmoon","(アカツキ)"],
@@ -278,7 +283,7 @@ const FORM_SUFFIX_JA = [
 
 const PAREN_EN_TO_JA = {
   "alolan":"アローラ", "galarian":"ガラル", "hisuian":"ヒスイ", "paldean":"パルデア",
-  "female":"メス", "male":"オス", "libre":"マスクド",
+  "armored":"アーマード", "female":"メス", "male":"オス", "libre":"マスクド",
   "combat":"パルデア格闘", "blaze":"パルデア炎", "aqua":"パルデア水",
   "burn":"ブレイズ", "chill":"フリーズ", "douse":"アクア", "shock":"イナズマ",
   "origin":"オリジン", "altered":"アナザー", "therian":"れいじゅう", "incarnate":"けしん",
@@ -319,19 +324,40 @@ const FALLBACK_DB = {
   ]
 };
 
+const DEFAULT_HIST = [
+  "sableye", "talonflame", "dragonite", "greninja", "skarmory", "raichu",
+  "mewtwo", "melmetal", "charizard", "clodsire", "azumarill", "blastoise"
+];
+
+function safeGetJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function safeSetJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
 let DB = FALLBACK_DB;
 let currentId = "sableye";
-let historyIds = JSON.parse(localStorage.getItem(HIST_KEY) || "null") || [
-  "sableye", "dragonite", "greninja", "skarmory", "raichu", "mewtwo",
-  "melmetal", "charizard", "clodsire", "azumarill", "blastoise", "talonflame"
-];
+let isLoading = false;
+let historyIds = safeGetJson(HIST_KEY, null);
+if (!Array.isArray(historyIds) || historyIds.length === 0) historyIds = [...DEFAULT_HIST];
 
 let ddMatches = [];
 let ddRendered = 0;
 const DD_BATCH = 80;
 
+// ひらがな→カタカナ、全角英数字→半角、小文字カナ統一
 function norm(str) {
-  const kata = (str || "").replace(/[\u3041-\u3096]/g, m => String.fromCharCode(m.charCodeAt(0) + 0x60));
+  const half = (str || "").replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+  const kata = half.replace(/[\u3041-\u3096]/g, m => String.fromCharCode(m.charCodeAt(0) + 0x60));
   const smallMap = { "ァ":"ア","ィ":"イ","ゥ":"ウ","ェ":"エ","ォ":"オ","ッ":"ツ","ャ":"ヤ","ュ":"ユ","ョ":"ヨ","ヮ":"ワ" };
   return kata.replace(/[ァィゥェォッャュョヮ]/g, m => smallMap[m] || m).toLowerCase();
 }
@@ -361,6 +387,15 @@ function resolveMoveJa(id, enName, moveJaMap) {
   return moveJaMap[id.replace(/_[A-Z]+$/, "")] || trimmedEn || id;
 }
 
+function hasUsableMoves(poke) {
+  const hasFast = (poke.fm || []).some(mid => (DB.moves[mid]?.eg || 0) > 0);
+  if (!hasFast) return false;
+  const cIds = [...(poke.cm || []), ...(poke.pm || [])];
+  return cIds.some(mid =>
+    mid !== "STRUGGLE" && mid !== "FRUSTRATION" && !mid.startsWith("WRAP_") && (DB.moves[mid]?.en || 0) > 0
+  );
+}
+
 function applyPlusMoves() {
   Object.entries(PLUS_MOVES_DEF).forEach(([mid, def]) => {
     DB.moves[mid] = def;
@@ -374,6 +409,7 @@ function applyPlusMoves() {
 }
 
 function calcSequence(eGain, cost, shots = 5) {
+  if (!eGain || !cost) return [];
   let cur = 0;
   const out = [];
   for (let i = 0; i < shots; i++) {
@@ -381,30 +417,32 @@ function calcSequence(eGain, cost, shots = 5) {
     while (cur < cost) {
       cur = Math.min(100, cur + eGain);
       cnt++;
-      if (cnt > 50) break;
+      if (cnt >= 100) break;
     }
-    cur -= cost;
+    cur = Math.max(0, cur - cost);
     out.push({ count: cnt, rem: cur });
   }
   return out;
 }
 
 function calcFollowUp(eGain, startEnergy, nextCost) {
+  if (!eGain || !nextCost) return { count: 0, rem: startEnergy };
   let cur = startEnergy;
   let cnt = 0;
   while (cur < nextCost) {
     cur = Math.min(100, cur + eGain);
     cnt++;
-    if (cnt > 50) break;
+    if (cnt >= 100) break;
   }
-  return { count: cnt, rem: cur - nextCost };
+  return { count: cnt, rem: Math.max(0, cur - nextCost) };
 }
 
 function getMainFastGroups(poke) {
   const coreSet = new Set(poke.rf || []);
   const altSet = new Set(poke.af || []);
+  const uniqFm = Array.from(new Set(poke.fm || []));
 
-  const scored = (poke.fm || []).map(mid => {
+  const scored = uniqFm.map(mid => {
     const m = DB.moves[mid];
     if (!m || !m.eg) return null;
     const tu = m.tu || 1;
@@ -546,23 +584,23 @@ function getMainChargedGroups(poke) {
 }
 
 async function loadDatabase(force = false) {
+  if (isLoading) return;
   const st = document.getElementById("statusTxt");
+  const updateBtn = document.getElementById("updateBtn");
+
   if (!force) {
-    const cached = localStorage.getItem(STORAGE_KEY);
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.pokes && parsed.pokes.length > 300) {
-          DB = parsed;
-          st.textContent = `オフライン対応 (${DB.pokes.length}種 / 更新:${DB.updated})`;
-          initAfterLoad();
-          return;
-        }
-      } catch (e) {}
+    const parsed = safeGetJson(STORAGE_KEY, null);
+    if (parsed && Array.isArray(parsed.pokes) && parsed.pokes.length > 300) {
+      DB = parsed;
+      initAfterLoad("オフライン対応");
+      return;
     }
   }
 
+  isLoading = true;
+  if (updateBtn) updateBtn.disabled = true;
   st.textContent = "最新データ取得中...";
+
   try {
     const [gmRes, dexRes, r1500Res, r2500Res, r10000Res] = await Promise.all([
       fetch("https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json"),
@@ -702,13 +740,22 @@ async function loadDatabase(force = false) {
 
       let suffix = "";
       for (const [key, jaLabel] of FORM_SUFFIX_JA) {
-        if (sid.endsWith(key)) { suffix = jaLabel; break; }
+        if (sid.endsWith(key)) {
+          // ニドラン♀・♂の二重表記を防止
+          if ((key === "_female" && baseJa.includes("♀")) || (key === "_male" && baseJa.includes("♂"))) break;
+          suffix = jaLabel;
+          break;
+        }
       }
       if (!suffix) {
         const m = (p.speciesName || "").match(/\(([^)]+)\)/);
         if (m) {
           const enKey = m[1].trim().toLowerCase();
-          if (PAREN_EN_TO_JA[enKey]) suffix = `(${PAREN_EN_TO_JA[enKey]})`;
+          if (PAREN_EN_TO_JA[enKey]) {
+            if (!((enKey === "female" && baseJa.includes("♀")) || (enKey === "male" && baseJa.includes("♂")))) {
+              suffix = `(${PAREN_EN_TO_JA[enKey]})`;
+            }
+          }
         }
       }
 
@@ -734,22 +781,35 @@ async function loadDatabase(force = false) {
     const newDB = { updated: today, moves: movesCompact, pokes: pokesCompact };
     DB = newDB;
 
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(newDB)); } catch (e) {}
-    st.textContent = `最新データ保存済 (${DB.pokes.length}種 / 更新:${today})`;
+    safeSetJson(STORAGE_KEY, newDB);
+    initAfterLoad("最新データ保存済");
   } catch (err) {
-    st.textContent = `通信エラー（内蔵データで動作中）`;
+    const hasCache = DB.pokes.length > 300;
+    initAfterLoad(hasCache ? "更新失敗（キャッシュで動作中）" : "通信エラー（内蔵データで動作中）", true);
+  } finally {
+    isLoading = false;
+    if (updateBtn) updateBtn.disabled = false;
   }
-  initAfterLoad();
 }
 
-function initAfterLoad() {
+function initAfterLoad(statusPrefix = "オフライン対応", isErr = false) {
   applyPlusMoves();
+  // 有効な技1・技2を持たないポケモン（わるあがき専用等）を除外
+  DB.pokes = DB.pokes.filter(p => hasUsableMoves(p));
+
+  const validIds = new Set(DB.pokes.map(p => p.id));
+  historyIds = historyIds.filter(id => validIds.has(id));
+  safeSetJson(HIST_KEY, historyIds);
+
   DB.pokes.forEach(p => {
     p._norm = norm(p.n);
     p._fmStr = getMainFastGroups(p).flatMap(g => g.moves.map(x => x.m.n)).join(" / ");
   });
 
-  if (!DB.pokes.some(p => p.id === currentId)) {
+  const st = document.getElementById("statusTxt");
+  st.textContent = isErr ? statusPrefix : `${statusPrefix} (${DB.pokes.length}種 / 更新:${DB.updated})`;
+
+  if (!validIds.has(currentId)) {
     currentId = (DB.pokes.find(p => p.id === "sableye") || DB.pokes[0]).id;
   }
   selectPoke(currentId, false);
@@ -774,10 +834,7 @@ searchInput.addEventListener("input", () => {
 searchInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !isComposing) {
     const first = dropdown.querySelector(".dd-item");
-    if (first) {
-      first.click();
-      searchInput.blur();
-    }
+    if (first) first.click();
   }
 });
 document.addEventListener("click", (e) => {
@@ -833,10 +890,7 @@ function appendDropdownBatch() {
     const div = document.createElement("div");
     div.className = "dd-item";
     div.innerHTML = `<span>${p.n}</span><span class="dd-sub">${p._fmStr || ""}</span>`;
-    div.onclick = () => {
-      selectPoke(p.id, true);
-      dropdown.style.display = "none";
-    };
+    div.onclick = () => selectPoke(p.id, true);
     frag.appendChild(div);
   }
   dropdown.appendChild(frag);
@@ -875,16 +929,18 @@ function selectPoke(id, pushHist = true) {
   if (!p) return;
   currentId = id;
   searchInput.value = p.n;
+  dropdown.style.display = "none";
   if (pushHist) {
+    searchInput.blur();
     historyIds = [id, ...historyIds.filter(x => x !== id)].slice(0, 20);
-    localStorage.setItem(HIST_KEY, JSON.stringify(historyIds));
+    safeSetJson(HIST_KEY, historyIds);
   }
   renderHistory();
   renderMain();
 }
 
-function toggleFollowUp(uid) {
-  const el = document.getElementById(uid);
+function toggleFollowUp(wrapId) {
+  const el = document.getElementById(wrapId);
   if (el) el.classList.toggle("open");
 }
 
@@ -904,7 +960,6 @@ function renderMain() {
 
   const fastGroups = getMainFastGroups(p);
   const chargeGroups = getMainChargedGroups(p);
-  const hasMultiFast = fastGroups.length > 1;
 
   const fastHtml = fastGroups.map(grp => {
     const primaryType = grp.moves[0].m.t;
@@ -932,6 +987,7 @@ function renderMain() {
 
     const rowsHtml = fastGroups.map((fg, fIdx) => {
       const seq = calcSequence(fg.eg, cg.en, 5);
+      if (!seq.length) return "";
       const first = seq[0].count;
       const firstRem = seq[0].rem;
       const seqHtml = seq.map((s, idx) => idx > 0 && s.count < first ? `<span class="minus">${s.count}</span>` : s.count).join(" - ");
@@ -949,19 +1005,17 @@ function renderMain() {
         `;
       }).join("");
 
-      const uid = `fu_${cIdx}_${fIdx}`;
-      const fastColHtml = hasMultiFast ? `<div class="fast-col">${fastLabelHtml}</div>` : "";
-      const numCls = hasMultiFast ? "cnt-num" : "cnt-num lg";
+      const wrapId = `fu_${cIdx}_${fIdx}`;
 
       return `
-        <div class="cnt-row-wrap">
-          <div class="cnt-row" onclick="toggleFollowUp('${uid}')">
-            ${fastColHtml}
-            <div class="${numCls} t-${primaryChargeType}">${first}</div>
+        <div id="${wrapId}" class="cnt-row-wrap">
+          <div class="cnt-row" onclick="toggleFollowUp('${wrapId}')">
+            <div class="fast-col">${fastLabelHtml}</div>
+            <div class="cnt-num t-${primaryChargeType}">${first}</div>
             <div class="move-seq">${seqHtml}</div>
-            <span class="rem-txt">1発余${firstRem}</span>
+            <span class="rem-wrap"><span class="rem-txt">1発余${firstRem}</span><span class="fu-arrow">▾</span></span>
           </div>
-          <div id="${uid}" class="followup-box">
+          <div class="followup-box">
             <div class="fu-title">${fastLabelPlain}で${chargeLabelPlain}を1発撃った後（余り${firstRem}）から：</div>
             ${fuRows}
           </div>
