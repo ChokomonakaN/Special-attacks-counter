@@ -9,7 +9,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; background: #fff; color: #222; padding: 8px; font-size: 13px; padding-bottom: 24px; }
 
-  /* 2x2 履歴バー（SCP計算機と統一） */
+  /* 2x2 履歴バー */
   .hist-bar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 4px; scrollbar-width: none; user-select: none; }
   .hist-bar::-webkit-scrollbar { display: none; }
   .hist-item { width: 28px; height: 28px; flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; align-items: center; justify-items: center; font-size: 10px; font-weight: bold; line-height: 1; color: #555; background: #f2f2f2; border-radius: 4px; cursor: pointer; letter-spacing: -1px; }
@@ -28,10 +28,7 @@
   .dd-item:active { background: #f2f2f2; }
   .dd-sub { font-size: 11px; color: #777; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 48%; }
 
-  /* メイン表示（フラット・罫線ベース） */
-  .poke-header { font-size: 17px; font-weight: bold; padding: 4px 2px 8px; border-bottom: 2px solid #333; margin-bottom: 8px; }
-
-  /* 技1一覧テーブル風 */
+  /* 技1一覧テーブル */
   .fast-table { border-top: 1px solid #ddd; border-bottom: 1px solid #ddd; margin-bottom: 10px; background: #fafafa; }
   .fast-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 6px; border-bottom: 1px solid #eaeaea; }
   .fast-row:last-child { border-bottom: none; }
@@ -49,20 +46,19 @@
   .charge-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: 1; min-width: 0; }
   .charge-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: bold; color: #222; }
   .plus-mark { color: #d32f2f; font-weight: 900; }
-  .mega-tag { font-size: 10px; font-weight: bold; color: #fff; background: #d32f2f; padding: 1px 4px; border-radius: 3px; }
   .charge-cost { font-size: 11.5px; color: #555; white-space: nowrap; flex-shrink: 0; }
 
   /* カウント行 */
   .cnt-row-wrap { border-bottom: 1px solid #eee; }
   .cnt-row-wrap:last-child { border-bottom: none; }
-  .cnt-row { display: flex; align-items: center; gap: 8px; padding: 8px; background: #fff; cursor: pointer; }
+  .cnt-row { display: flex; align-items: center; gap: 6px; padding: 8px 6px; background: #fff; cursor: pointer; }
   .cnt-row:active { background: #f5f5f5; }
-  .fast-col { width: 86px; flex-shrink: 0; font-size: 12px; font-weight: bold; color: #444; line-height: 1.25; word-break: break-all; }
+  .fast-col { width: 78px; flex-shrink: 0; font-size: 12px; font-weight: bold; color: #444; line-height: 1.25; word-break: break-all; }
   .cnt-num { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0; }
   .cnt-num.lg { width: 38px; height: 38px; font-size: 20px; }
-  .move-seq { flex: 1; font-size: 15px; font-weight: bold; color: #222; letter-spacing: 0.3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .move-seq { flex: 1; font-size: 14.5px; font-weight: bold; color: #222; letter-spacing: 0.2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .move-seq .minus { color: #d32f2f; }
-  .rem-txt { font-size: 11.5px; color: #666; white-space: nowrap; flex-shrink: 0; }
+  .rem-txt { font-size: 11px; color: #666; white-space: nowrap; flex-shrink: 0; }
 
   /* タップ展開：追撃計算 */
   .followup-box { display: none; background: #f9f9f9; border-top: 1px dashed #ddd; padding: 7px 10px; font-size: 12px; }
@@ -126,6 +122,52 @@ const HIST_KEY = "pogo_cnt_hist_v3";
 const FORCE_CHARGED = {
   turtonator: ["FLASH_CANNON"],
   melmetal: ["ROCK_SLIDE", "THUNDERBOLT"]
+};
+
+// メガシンカ 追加スペシャルアタック(+) 性能定義（PvP）
+const PLUS_MOVES_DEF = {
+  DARK_PULSE_PLUS:    { n: "あくのはどう+",     t: "dark",     en: 40, pw: 60,  pl: 1 },
+  DYNAMIC_PUNCH_PLUS: { n: "ばくれつパンチ+",   t: "fighting", en: 80, pw: 130, pl: 1 },
+  BRICK_BREAK_PLUS:   { n: "かわらわり+",       t: "fighting", en: 35, pw: 40,  pl: 1 },
+  SEED_BOMB_PLUS:     { n: "タネばくだん+",     t: "grass",    en: 40, pw: 60,  pl: 1 },
+  DISCHARGE_PLUS:     { n: "ほうでん+",         t: "electric", en: 35, pw: 50,  pl: 1 },
+  ZAP_CANNON_PLUS:    { n: "でんじほう+",       t: "electric", en: 45, pw: 70,  pl: 1 },
+  VOLT_TACKLE_PLUS:   { n: "ボルテッカー+",     t: "electric", en: 35, pw: 65,  pl: 1 },
+  ACID_SPRAY_PLUS:    { n: "アシッドボム+",     t: "poison",   en: 40, pw: 20,  pl: 1 },
+  DRILL_PECK_PLUS:    { n: "ドリルくちばし+",   t: "flying",   en: 35, pw: 60,  pl: 1 },
+  BRAVE_BIRD_PLUS:    { n: "ブレイブバード+",   t: "flying",   en: 40, pw: 70,  pl: 1 },
+  MYSTICAL_FIRE_PLUS: { n: "マジカルフレイム+", t: "fire",     en: 40, pw: 50,  pl: 1 },
+  SURF_PLUS:          { n: "なみのり+",         t: "water",    en: 35, pw: 55,  pl: 1 },
+  LIQUIDATION_PLUS:   { n: "アクアブレイク+",   t: "water",    en: 40, pw: 55,  pl: 1 },
+  FELL_STINGER_PLUS:  { n: "とどめばり+",       t: "bug",      en: 35, pw: 40,  pl: 1 },
+  PSYBEAM_PLUS:       { n: "サイケこうせん+",   t: "psychic",  en: 45, pw: 60,  pl: 1 },
+  FUTURE_SIGHT_PLUS:  { n: "みらいよち+",       t: "psychic",  en: 80, pw: 130, pl: 1 },
+  NIGHT_SHADE_PLUS:   { n: "ナイトヘッド+",     t: "ghost",    en: 45, pw: 55,  pl: 1 },
+  OMINOUS_WIND_PLUS:  { n: "あやしいかぜ+",     t: "ghost",    en: 40, pw: 50,  pl: 1 },
+  OUTRAGE_PLUS:       { n: "げきりん+",         t: "dragon",   en: 50, pw: 80,  pl: 1 },
+  MOONBLAST_PLUS:     { n: "ムーンフォース+",   t: "fairy",    en: 50, pw: 80,  pl: 1 }
+};
+
+// プラス技を覚えるメガシンカ元ポケモン対応表
+const PLUS_BY_POKE = {
+  chesnaught: ["SEED_BOMB_PLUS"],
+  delphox:    ["MYSTICAL_FIRE_PLUS"],
+  starmie:    ["LIQUIDATION_PLUS"],
+  greninja:   ["SURF_PLUS"],
+  raichu:     ["VOLT_TACKLE_PLUS", "ZAP_CANNON_PLUS"],
+  manectric:  ["DISCHARGE_PLUS"],
+  victreebel: ["ACID_SPRAY_PLUS"],
+  skarmory:   ["DRILL_PECK_PLUS"],
+  staraptor:  ["BRAVE_BIRD_PLUS"],
+  beedrill:   ["FELL_STINGER_PLUS"],
+  dragonite:  ["OUTRAGE_PLUS"],
+  mewtwo:     ["DYNAMIC_PUNCH_PLUS", "FUTURE_SIGHT_PLUS"],
+  falinks:    ["BRICK_BREAK_PLUS"],
+  malamar:    ["PSYBEAM_PLUS"],
+  houndoom:   ["DARK_PULSE_PLUS"],
+  chandelure: ["OMINOUS_WIND_PLUS"],
+  sableye:    ["NIGHT_SHADE_PLUS"],
+  clefable:   ["MOONBLAST_PLUS"]
 };
 
 const EXTRA_DEX_JA = {
@@ -280,8 +322,8 @@ const FALLBACK_DB = {
 let DB = FALLBACK_DB;
 let currentId = "sableye";
 let historyIds = JSON.parse(localStorage.getItem(HIST_KEY) || "null") || [
-  "sableye", "dragonite", "clefable", "melmetal", "charizard", "clodsire",
-  "azumarill", "blastoise", "talonflame", "feraligatr", "gastrodon", "quagsire"
+  "sableye", "dragonite", "greninja", "skarmory", "raichu", "mewtwo",
+  "melmetal", "charizard", "clodsire", "azumarill", "blastoise", "talonflame"
 ];
 
 let ddMatches = [];
@@ -317,6 +359,18 @@ function resolveMoveJa(id, enName, moveJaMap) {
     return baseJa + "+";
   }
   return moveJaMap[id.replace(/_[A-Z]+$/, "")] || trimmedEn || id;
+}
+
+function applyPlusMoves() {
+  Object.entries(PLUS_MOVES_DEF).forEach(([mid, def]) => {
+    DB.moves[mid] = def;
+  });
+  DB.pokes.forEach(p => {
+    const extras = PLUS_BY_POKE[p.id];
+    if (extras) {
+      p.pm = Array.from(new Set([...(p.pm || []), ...extras]));
+    }
+  });
 }
 
 function calcSequence(eGain, cost, shots = 5) {
@@ -472,6 +526,7 @@ function getMainChargedGroups(poke) {
     selected.forEach(x => selectedIds.add(x.id));
   }
 
+  // プラス技は必ず残す
   list.filter(x => x.isPlus && !selectedIds.has(x.id)).forEach(x => {
     selected.push(x);
     selectedIds.add(x.id);
@@ -622,24 +677,6 @@ async function loadDatabase(force = false) {
       }
     });
 
-    const megaChargeByBase = {};
-    const megaFastByBase = {};
-    (gm.pokemon || []).forEach(p => {
-      const sid = p.speciesId || "";
-      const tags = p.tags || [];
-      const isMega = tags.includes("mega") || sid.includes("_mega") || sid.includes("_primal");
-      if (!isMega) return;
-
-      const baseId = sid.replace(/_mega(_[a-z0-9]+)?$|_primal$/, "");
-      if (!baseId || baseId === sid) return;
-
-      megaChargeByBase[baseId] = megaChargeByBase[baseId] || new Set();
-      megaFastByBase[baseId] = megaFastByBase[baseId] || new Set();
-      (p.chargedMoves || []).forEach(mid => megaChargeByBase[baseId].add(mid));
-      (p.plusMoves || []).forEach(mid => megaChargeByBase[baseId].add(mid));
-      (p.fastMoves || []).forEach(mid => megaFastByBase[baseId].add(mid));
-    });
-
     const seenNames = new Set();
     const pokesCompact = [];
     (gm.pokemon || []).forEach(p => {
@@ -680,43 +717,17 @@ async function loadDatabase(force = false) {
       if (seenNames.has(fullName)) return;
       seenNames.add(fullName);
 
-      const baseChargeSet = new Set(p.chargedMoves || []);
-      const baseFastSet = new Set(p.fastMoves || []);
-      const plusMovesSet = new Set();
-
-      baseChargeSet.forEach(mid => {
-        if (movesCompact[mid]?.pl) plusMovesSet.add(mid);
-      });
-      (p.plusMoves || []).forEach(mid => {
-        baseChargeSet.add(mid);
-        plusMovesSet.add(mid);
-      });
-
-      if (megaChargeByBase[sid]) {
-        megaChargeByBase[sid].forEach(mid => {
-          if (!baseChargeSet.has(mid) || movesCompact[mid]?.pl) {
-            baseChargeSet.add(mid);
-            plusMovesSet.add(mid);
-          }
-        });
-      }
-      if (megaFastByBase[sid]) {
-        megaFastByBase[sid].forEach(mid => {
-          if (!baseFastSet.has(mid)) baseFastSet.add(mid);
-        });
-      }
-
       pokesCompact.push({
         id: sid,
         n: fullName,
         t: (p.types || []).filter(x => x && x !== "none"),
-        fm: Array.from(baseFastSet),
-        cm: Array.from(baseChargeSet),
+        fm: p.fastMoves,
+        cm: p.chargedMoves,
         rf: coreFast[sid] ? Array.from(coreFast[sid]) : [],
         af: altFast[sid] ? Array.from(altFast[sid]) : [],
         rc: metaCharge[sid] ? Array.from(metaCharge[sid]) : [],
         ac: altCharge[sid] ? Array.from(altCharge[sid]) : [],
-        pm: Array.from(plusMovesSet)
+        pm: []
       });
     });
 
@@ -733,6 +744,7 @@ async function loadDatabase(force = false) {
 }
 
 function initAfterLoad() {
+  applyPlusMoves();
   DB.pokes.forEach(p => {
     p._norm = norm(p.n);
     p._fmStr = getMainFastGroups(p).flatMap(g => g.moves.map(x => x.m.n)).join(" / ");
@@ -884,9 +896,6 @@ function formatChargeNameHtml(c) {
     const plus = name.match(/\+{1,2}$/)[0];
     return `${base}<span class="plus-mark">${plus}</span>`;
   }
-  if (c.isPlus) {
-    return `${name}<span class="mega-tag">メガ+</span>`;
-  }
   return name;
 }
 
@@ -950,7 +959,7 @@ function renderMain() {
             ${fastColHtml}
             <div class="${numCls} t-${primaryChargeType}">${first}</div>
             <div class="move-seq">${seqHtml}</div>
-            <span class="rem-txt">余${firstRem}</span>
+            <span class="rem-txt">1発余${firstRem}</span>
           </div>
           <div id="${uid}" class="followup-box">
             <div class="fu-title">${fastLabelPlain}で${chargeLabelPlain}を1発撃った後（余り${firstRem}）から：</div>
@@ -972,7 +981,6 @@ function renderMain() {
   }).join("");
 
   document.getElementById("mainCard").innerHTML = `
-    <div class="poke-header">${p.n}</div>
     <div class="fast-table">${fastHtml}</div>
     ${chargeHtml}
   `;
