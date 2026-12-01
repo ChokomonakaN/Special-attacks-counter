@@ -53,15 +53,17 @@
   .fm-restore-item:active { background: #e8f1fb; }
   .fm-restore-plus { color: #1976d2; font-weight: 900; font-size: 15px; width: 18px; text-align: center; }
 
-  /* 技2カード */
+  /* 技2カード（同消費まとめ＋同エナジー技1まとめ対応） */
   .cm-card { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 10px; background: #fff; }
-  .cm-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: #f7f7f7; border-bottom: 1px solid #ebebeb; }
-  .cm-name { font-size: 14.5px; font-weight: bold; color: #222; }
-  .cm-cost { margin-left: auto; font-size: 12px; color: #666; font-weight: bold; }
+  .cm-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f7f7f7; border-bottom: 1px solid #ebebeb; }
+  .cm-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: 1; min-width: 0; }
+  .cm-name-item { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: bold; color: #222; white-space: nowrap; }
+  .cm-cost { margin-left: auto; font-size: 12px; color: #666; font-weight: bold; white-space: nowrap; flex-shrink: 0; }
 
   .cm-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-bottom: 1px solid #f0f0f0; }
   .cm-row:last-child { border-bottom: none; }
-  .cm-fm-name { width: 96px; flex-shrink: 0; font-size: 12.5px; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cm-fm-names { width: 96px; flex-shrink: 0; font-size: 12.5px; color: #444; line-height: 1.38; }
+  .cm-fm-names div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cnt-circle { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; color: #fff; font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
   .cnt-seq { flex: 1; font-size: 14.5px; font-weight: bold; color: #222; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cnt-seq .low { color: #d32f2f; }
@@ -93,9 +95,9 @@
 </div>
 
 <script>
-const DATA_KEY = "pogo_cnt_data_v6";
+const DATA_KEY = "pogo_cnt_data_v7";
 const HIST_KEY = "pogo_cnt_hist_v2";
-const HIDDEN_FM_KEY = "pogo_cnt_hidden_fm_v1";
+const HIDDEN_FM_KEY = "pogo_cnt_hidden_fm_v2";
 
 const TYPE_COLOR = {
   normal: "#9e9e9e", fire: "#ef6c00", water: "#1e88e5", electric: "#eab308",
@@ -104,6 +106,13 @@ const TYPE_COLOR = {
   rock: "#a1887f", ghost: "#5e35b1", dragon: "#1976d2", dark: "#455a64",
   steel: "#78909c", fairy: "#f06292"
 };
+
+// 他に実用技1がある場合に初期非表示にする低性能技1（ゴミ技）
+const JUNK_FAST_IDS = new Set([
+  "POUND", "ROCK_SMASH", "CUT", "ZEN_HEADBUTT", "TAKE_DOWN", "LOW_KICK",
+  "IRON_TAIL", "SPLASH", "YAWN", "TRANSFORM", "PRESENT", "PECK", "ACID",
+  "STRUGGLE_BUG", "CHARGE_BEAM", "HIDDEN_POWER"
+]);
 
 // API未登録・ID揺れ対策の日本語技辞書
 const EXTRA_MOVE_JA = {
@@ -182,6 +191,7 @@ const EXTRA_MOVE_JA = {
   SPARKLING_ARIA: "うたかたのアリア",
   DARKEST_LARIAT: "DDラリアット",
   CLANGING_SCALES: "スケイルノイズ",
+  CLANGOROUS_SOUL: "ソウルビート",
   OBSTRUCT: "ブロッキング",
   PYRO_BALL: "かえんボール",
   DRUM_BEATING: "ドラムアタック",
@@ -236,6 +246,10 @@ const EXTRA_MOVE_JA = {
   TERA_STARSTORM: "テラクラスター",
   HYDRO_STEAM: "ハイドロスチーム",
   PSYBLADE: "サイコブレイド",
+  POLLEN_PUFF: "かふんだんご",
+  DRAIN_PUNCH: "ドレインパンチ",
+  ICE_SPINNER: "アイススピナー",
+  AQUA_CUTTER: "アクアカッター",
   CHILLING_WATER: "ひやみず",
   UPPER_HAND: "はやてがえし",
   CRUSH_CLAW: "ブレイククロー",
@@ -285,6 +299,9 @@ const EXTRA_MOVE_JA = {
   SUPERPOWER: "ばかぢから",
   VICE_GRIP: "はさむ",
   VISE_GRIP: "はさむ",
+  WRAP_GREEN: "まきつく",
+  WRAP_PINK: "まきつく",
+  WATER_GUN_FAST_BLASTOISE: "みずでっぽう",
   WEATHER_BALL_FIRE: "ウェザーボール(炎)",
   WEATHER_BALL_WATER: "ウェザーボール(水)",
   WEATHER_BALL_ICE: "ウェザーボール(氷)",
@@ -420,6 +437,30 @@ function isHiddenPowerId(id) {
   return up === "HIDDEN_POWER" || up.startsWith("HIDDEN_POWER_");
 }
 
+function isJunkFastMove(m) {
+  if (!m) return false;
+  const id = (m.id || "").toUpperCase();
+  if (JUNK_FAST_IDS.has(id)) return true;
+  const tu = m.tu || 1;
+  const dpt = (m.pw || 0) / tu;
+  const ept = (m.eg || 0) / tu;
+  return (dpt + ept < 5.75 && dpt < 4.0);
+}
+
+function getDefaultHiddenFastIds(p) {
+  const allFms = p.fm.map(id => MOVES[id]).filter(Boolean);
+  const goodFms = allFms.filter(m => !isJunkFastMove(m));
+  if (goodFms.length === 0) return [];
+  return allFms.filter(m => isJunkFastMove(m)).map(m => m.id);
+}
+
+function getEffectiveHiddenFastIds(p) {
+  if (Object.prototype.hasOwnProperty.call(hiddenFastMap, p.id)) {
+    return hiddenFastMap[p.id];
+  }
+  return getDefaultHiddenFastIds(p);
+}
+
 let DEX = [];
 let MOVES = {};
 let currentPokeId = null;
@@ -506,7 +547,7 @@ async function loadAllData(force = false) {
       }
     });
 
-    // 全技データ構築（めざめるパワーは1種に統一、ウェザーボールはそのままタイプ別維持）
+    // 全技データ構築（めざめるパワー統一、ウェザーボールはタイプ別維持、威力pwも保持）
     const movesMap = {};
     (gm.moves || []).forEach(m => {
       if (!m.moveId) return;
@@ -518,6 +559,7 @@ async function loadAllData(force = false) {
             n: "めざめるパワー",
             t: "normal",
             tu: turns,
+            pw: Number(m.power || 0),
             eg: Number(m.energyGain || 0),
             ec: 0
           };
@@ -529,6 +571,7 @@ async function loadAllData(force = false) {
         n: resolveMoveJa(m, apiById, apiByCompact, apiByEn),
         t: (m.type || "normal").toLowerCase(),
         tu: turns,
+        pw: Number(m.power || 0),
         eg: Number(m.energyGain || 0),
         ec: Number(m.energy || 0)
       };
@@ -591,7 +634,6 @@ async function loadAllData(force = false) {
       if (seen.has(full)) return;
       seen.add(full);
 
-      // 技1のめざめるパワー系を1つ（HIDDEN_POWER）に重複統合
       const unifiedFm = Array.from(new Set(
         (Array.isArray(p.fastMoves) ? p.fastMoves : []).map(id => isHiddenPowerId(id) ? "HIDDEN_POWER" : id)
       ));
@@ -662,7 +704,7 @@ function hideFastMove(moveId) {
   const p = DEX.find(x => x.id === currentPokeId);
   if (!p) return;
   const validFms = p.fm.filter(id => MOVES[id]);
-  const curHidden = new Set(hiddenFastMap[currentPokeId] || []);
+  const curHidden = new Set(getEffectiveHiddenFastIds(p));
   const remaining = validFms.filter(id => !curHidden.has(id));
   if (remaining.length <= 1) return;
 
@@ -679,18 +721,16 @@ function toggleAddMenu() {
 
 function restoreFastMove(moveId) {
   if (!currentPokeId) return;
-  const curHidden = (hiddenFastMap[currentPokeId] || []).filter(id => id !== moveId);
-  if (curHidden.length === 0) {
-    delete hiddenFastMap[currentPokeId];
-    addMenuOpen = false;
-  } else {
-    hiddenFastMap[currentPokeId] = curHidden;
-  }
+  const p = DEX.find(x => x.id === currentPokeId);
+  if (!p) return;
+  const nextHidden = getEffectiveHiddenFastIds(p).filter(id => id !== moveId);
+  hiddenFastMap[currentPokeId] = nextHidden;
+  if (nextHidden.length === 0) addMenuOpen = false;
   safeSet(HIDDEN_FM_KEY, hiddenFastMap);
   renderPokemon();
 }
 
-function restoreAllFastMoves() {
+function resetFastMovesToDefault() {
   if (!currentPokeId) return;
   delete hiddenFastMap[currentPokeId];
   addMenuOpen = false;
@@ -743,7 +783,7 @@ function renderPokemon() {
   }
 
   const allFms = p.fm.map(id => MOVES[id]).filter(Boolean);
-  const hiddenSet = new Set(hiddenFastMap[p.id] || []);
+  const hiddenSet = new Set(getEffectiveHiddenFastIds(p));
   let visibleFms = allFms.filter(m => !hiddenSet.has(m.id));
   if (visibleFms.length === 0 && allFms.length > 0) {
     delete hiddenFastMap[p.id];
@@ -752,6 +792,8 @@ function renderPokemon() {
   }
   const hiddenFms = allFms.filter(m => hiddenSet.has(m.id));
   if (hiddenFms.length === 0) addMenuOpen = false;
+
+  const isCustomized = Object.prototype.hasOwnProperty.call(hiddenFastMap, p.id);
 
   // 1. 技1セクション（左に×ボタン＋非表示があれば＋ボタン）
   const fmRowsHtml = visibleFms.map(m => {
@@ -770,11 +812,16 @@ function renderPokemon() {
   }).join("");
 
   let addHtml = "";
-  if (hiddenFms.length > 0) {
-    const resetBtn = hiddenFms.length >= 2
-      ? `<button type="button" class="fm-reset-btn" onclick="restoreAllFastMoves()">すべて戻す</button>`
+  if (hiddenFms.length > 0 || isCustomized) {
+    const resetBtn = isCustomized
+      ? `<button type="button" class="fm-reset-btn" onclick="resetFastMovesToDefault()">初期に戻す</button>`
       : "";
-    const menuHtml = addMenuOpen ? `
+    const addBtnPart = hiddenFms.length > 0 ? `
+      <button type="button" class="fm-add-btn" onclick="toggleAddMenu()" aria-label="非表示の技1を追加">＋</button>
+      <span class="fm-add-label" onclick="toggleAddMenu()">非表示の技1を追加（${hiddenFms.length}）</span>
+    ` : `<span class="fm-add-label" style="cursor:default;">全技1を表示中</span>`;
+
+    const menuHtml = (addMenuOpen && hiddenFms.length > 0) ? `
       <div class="fm-add-menu">
         ${hiddenFms.map(m => {
           const col = TYPE_COLOR[m.t] || "#666";
@@ -794,8 +841,7 @@ function renderPokemon() {
 
     addHtml = `
       <div class="fm-add-bar">
-        <button type="button" class="fm-add-btn" onclick="toggleAddMenu()" aria-label="非表示の技1を追加">＋</button>
-        <span class="fm-add-label" onclick="toggleAddMenu()">非表示の技1を追加（${hiddenFms.length}）</span>
+        ${addBtnPart}
         ${resetBtn}
       </div>
       ${menuHtml}
@@ -804,7 +850,7 @@ function renderPokemon() {
 
   fastEl.innerHTML = `<div class="fast-box">${fmRowsHtml}${addHtml}</div>`;
 
-  // 2. 技2カード一覧（消費エナジー順、表示中の技1のみ描画）
+  // 2. 技2カード一覧（同消費の技2を1カードにまとめ、カード内では同エナジーの技1を1行にまとめる）
   const cms = p.cm
     .map(id => MOVES[id])
     .filter(m => m && m.ec > 0)
@@ -815,18 +861,48 @@ function renderPokemon() {
     return;
   }
 
-  chargeEl.innerHTML = cms.map(cm => {
-    const col = TYPE_COLOR[cm.t] || "#666";
-    const rows = visibleFms.map(fm => {
-      const c = calcCounts(fm.eg, cm.ec);
+  const fmGroups = [];
+  const fmGroupMap = new Map();
+  visibleFms.forEach(fm => {
+    if (!fmGroupMap.has(fm.eg)) {
+      const g = { eg: fm.eg, moves: [] };
+      fmGroupMap.set(fm.eg, g);
+      fmGroups.push(g);
+    }
+    fmGroupMap.get(fm.eg).moves.push(fm);
+  });
+
+  const cmGroups = [];
+  const cmGroupMap = new Map();
+  cms.forEach(cm => {
+    if (!cmGroupMap.has(cm.ec)) {
+      const g = { ec: cm.ec, moves: [] };
+      cmGroupMap.set(cm.ec, g);
+      cmGroups.push(g);
+    }
+    cmGroupMap.get(cm.ec).moves.push(cm);
+  });
+
+  chargeEl.innerHTML = cmGroups.map(g => {
+    const uniqTypes = Array.from(new Set(g.moves.map(m => m.t)));
+    const circleCol = uniqTypes.length === 1 ? (TYPE_COLOR[uniqTypes[0]] || "#546e7a") : "#546e7a";
+
+    const namesHtml = g.moves.map(cm => {
+      const col = TYPE_COLOR[cm.t] || "#666";
+      return `<span class="cm-name-item"><span class="type-dot" style="background:${col};"></span>${cm.n}</span>`;
+    }).join("");
+
+    const rows = fmGroups.map(fg => {
+      const c = calcCounts(fg.eg, g.ec);
       const seqHtml = c.seq.length
         ? c.seq.map(n => n < c.first ? `<span class="low">${n}</span>` : `${n}`).join(" - ")
         : "-";
       const remTxt = c.seq.length ? `1発余${c.rem1}` : "";
+      const fmNamesHtml = fg.moves.map(fm => `<div>${fm.n}</div>`).join("");
       return `
         <div class="cm-row">
-          <div class="cm-fm-name">${fm.n}</div>
-          <div class="cnt-circle" style="background:${col};">${c.first}</div>
+          <div class="cm-fm-names">${fmNamesHtml}</div>
+          <div class="cnt-circle" style="background:${circleCol};">${c.first}</div>
           <div class="cnt-seq">${seqHtml}</div>
           <div class="cnt-rem">${remTxt}</div>
         </div>
@@ -836,9 +912,8 @@ function renderPokemon() {
     return `
       <div class="cm-card">
         <div class="cm-head">
-          <span class="type-dot" style="background:${col};"></span>
-          <span class="cm-name">${cm.n}</span>
-          <span class="cm-cost">消費${cm.ec}</span>
+          <div class="cm-names">${namesHtml}</div>
+          <span class="cm-cost">消費${g.ec}</span>
         </div>
         ${rows}
       </div>
