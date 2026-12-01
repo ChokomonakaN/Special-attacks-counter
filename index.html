@@ -97,9 +97,9 @@
 </div>
 
 <script>
-const DATA_KEY = "pogo_cnt_data_v7";
+const DATA_KEY = "pogo_cnt_data_v9";
 const HIST_KEY = "pogo_cnt_hist_v2";
-const HIDDEN_FM_KEY = "pogo_cnt_hidden_fm_v2";
+const HIDDEN_FM_KEY = "pogo_cnt_hidden_fm_v3";
 
 const TYPE_COLOR = {
   normal: "#9e9e9e", fire: "#ef6c00", water: "#1e88e5", electric: "#eab308",
@@ -148,11 +148,7 @@ const EXTRA_MOVE_JA = {
   MIST_BALL: "ミストボール",
   LUSTER_PURGE: "ラスターパージ",
   SACRED_FIRE: "せいなるほのお",
-  SACRED_FIRE_PLUS: "せいなるほのお+",
-  SACRED_FIRE_PLUS_PLUS: "せいなるほのお++",
   AEROBLAST: "エアロブラスト",
-  AEROBLAST_PLUS: "エアロブラスト+",
-  AEROBLAST_PLUS_PLUS: "エアロブラスト++",
   PSYSTRIKE: "サイコブレイク",
   PSYCHO_BOOST: "サイコブースト",
   DOOM_DESIRE: "はめつのねがい",
@@ -432,21 +428,34 @@ function isHiddenPowerId(id) {
   return up === "HIDDEN_POWER" || up.startsWith("HIDDEN_POWER_");
 }
 
-// ゴミ技1の完全自動判定（固定リストなし・数値基準のみ）
-function isJunkFastMove(m) {
-  if (!m) return false;
+function normalizeChargedId(id) {
+  const up = (id || "").toUpperCase();
+  if (up.startsWith("SACRED_FIRE")) return "SACRED_FIRE";
+  if (up.startsWith("AEROBLAST")) return "AEROBLAST";
+  return id;
+}
+
+// 技1の2段階ランク判定（Tier1:優秀 / Tier2:標準 / Tier3:超低性能）
+function getFastTier(m) {
+  if (!m) return 3;
   const tu = m.tu || 1;
   const dpt = (m.pw || 0) / tu;
   const ept = (m.eg || 0) / tu;
   const sum = dpt + ept;
-  return sum < 5.749 || (ept < 2.999 && sum <= 6.051);
+  if (sum > 6.051 || ept >= 3.999 || dpt >= 3.999) return 1;
+  if (sum >= 5.749) return 2;
+  return 3;
 }
 
 function getDefaultHiddenFastIds(p) {
   const allFms = p.fm.map(id => MOVES[id]).filter(Boolean);
-  const goodFms = allFms.filter(m => !isJunkFastMove(m));
-  if (goodFms.length === 0) return [];
-  return allFms.filter(m => isJunkFastMove(m)).map(m => m.id);
+  if (allFms.some(m => getFastTier(m) === 1)) {
+    return allFms.filter(m => getFastTier(m) > 1).map(m => m.id);
+  }
+  if (allFms.some(m => getFastTier(m) === 2)) {
+    return allFms.filter(m => getFastTier(m) > 2).map(m => m.id);
+  }
+  return [];
 }
 
 function getEffectiveHiddenFastIds(p) {
@@ -542,7 +551,7 @@ async function loadAllData(force = false) {
       }
     });
 
-    // 全技データ構築（めざめるパワー統一、ウェザーボールはタイプ別維持）
+    // 全技データ構築（めざめるパワー統一、+技統合、ウェザーボールはタイプ別維持）
     const movesMap = {};
     (gm.moves || []).forEach(m => {
       if (!m.moveId) return;
@@ -561,9 +570,11 @@ async function loadAllData(force = false) {
         }
         return;
       }
-      movesMap[m.moveId] = {
-        id: m.moveId,
-        n: resolveMoveJa(m, apiById, apiByCompact, apiByEn),
+      const normId = normalizeChargedId(m.moveId);
+      if ((normId === "SACRED_FIRE" || normId === "AEROBLAST") && movesMap[normId]) return;
+      movesMap[normId] = {
+        id: normId,
+        n: resolveMoveJa({ ...m, moveId: normId }, apiById, apiByCompact, apiByEn),
         t: (m.type || "normal").toLowerCase(),
         tu: turns,
         pw: Number(m.power || 0),
@@ -572,15 +583,19 @@ async function loadAllData(force = false) {
       };
     });
 
-    // 全ポケモンデータ構築（メガ・ゲンシ含む）
+    if (!movesMap["RETURN"]) {
+      movesMap["RETURN"] = { id: "RETURN", n: "おんがえし", t: "normal", tu: 1, pw: 130, eg: 0, ec: 70 };
+    }
+
+    // 全ポケモンデータ構築（メガシンカ・ゲンシカイキは除外）
     const seen = new Set();
     const list = [];
     (gm.pokemon || []).forEach(p => {
       const sid = p.speciesId || "";
       const tags = p.tags || [];
       if (
-        tags.includes("shadow") || tags.includes("duplicate") ||
-        sid.includes("_shadow") ||
+        tags.includes("shadow") || tags.includes("duplicate") || tags.includes("mega") ||
+        sid.includes("_shadow") || sid.includes("_mega") || sid.endsWith("_primal") ||
         sid.includes("_xs") || sid.includes("_xl") || sid.startsWith("unown_") ||
         (sid.startsWith("arceus_") && sid !== "arceus") ||
         (sid.startsWith("silvally_") && sid !== "silvally") ||
@@ -595,36 +610,25 @@ async function loadAllData(force = false) {
       const base = jaMap[p.dex];
       if (!base) return;
 
-      let full = "";
-      if (sid.endsWith("_primal")) {
-        full = `ゲンシ${base}`;
-      } else if (sid.includes("_mega")) {
-        let megaSub = "";
-        if (sid.endsWith("_mega_x")) megaSub = "X";
-        else if (sid.endsWith("_mega_y")) megaSub = "Y";
-        else if (sid.endsWith("_mega_z")) megaSub = "Z";
-        full = `メガ${base}${megaSub}`;
-      } else {
-        let suffix = "";
-        for (const [k, label] of FORM_SUFFIX_JA) {
-          if (sid.endsWith(k)) {
-            if ((k === "_female" && base.includes("♀")) || (k === "_male" && base.includes("♂"))) break;
-            suffix = label; break;
-          }
+      let suffix = "";
+      for (const [k, label] of FORM_SUFFIX_JA) {
+        if (sid.endsWith(k)) {
+          if ((k === "_female" && base.includes("♀")) || (k === "_male" && base.includes("♂"))) break;
+          suffix = label; break;
         }
-        if (!suffix) {
-          const m = (p.speciesName || "").match(/\(([^)]+)\)/);
-          if (m) {
-            const enKey = m[1].trim().toLowerCase();
-            if (PAREN_EN_TO_JA[enKey]) {
-              if (!((enKey === "female" && base.includes("♀")) || (enKey === "male" && base.includes("♂")))) {
-                suffix = `(${PAREN_EN_TO_JA[enKey]})`;
-              }
+      }
+      if (!suffix) {
+        const m = (p.speciesName || "").match(/\(([^)]+)\)/);
+        if (m) {
+          const enKey = m[1].trim().toLowerCase();
+          if (PAREN_EN_TO_JA[enKey]) {
+            if (!((enKey === "female" && base.includes("♀")) || (enKey === "male" && base.includes("♂")))) {
+              suffix = `(${PAREN_EN_TO_JA[enKey]})`;
             }
           }
         }
-        full = base + suffix;
       }
+      const full = base + suffix;
 
       if (seen.has(full)) return;
       seen.add(full);
@@ -633,11 +637,16 @@ async function loadAllData(force = false) {
         (Array.isArray(p.fastMoves) ? p.fastMoves : []).map(id => isHiddenPowerId(id) ? "HIDDEN_POWER" : id)
       ));
 
+      const rawCms = Array.isArray(p.chargedMoves) ? p.chargedMoves.map(normalizeChargedId) : [];
+      if (tags.includes("shadoweligible") && !rawCms.includes("RETURN")) {
+        rawCms.push("RETURN");
+      }
+
       list.push({
         id: sid,
         n: full,
         fm: unifiedFm,
-        cm: Array.isArray(p.chargedMoves) ? p.chargedMoves : []
+        cm: Array.from(new Set(rawCms))
       });
     });
 
@@ -658,10 +667,10 @@ function afterDataReady(msg) {
   renderHistory();
   if (currentPokeId && DEX.some(x => x.id === currentPokeId)) {
     selectPokemon(currentPokeId, false);
-  } else if (historyIds.length > 0 && DEX.some(x => x.id === historyIds[0])) {
-    selectPokemon(historyIds[0], false);
   } else {
-    document.getElementById("chargeList").innerHTML = `<div class="empty-msg">上の検索欄からポケモンを選んでください</div>`;
+    const firstValid = historyIds.find(id => DEX.some(x => x.id === id));
+    if (firstValid) selectPokemon(firstValid, false);
+    else document.getElementById("chargeList").innerHTML = `<div class="empty-msg">上の検索欄からポケモンを選んでください</div>`;
   }
 }
 
