@@ -38,6 +38,7 @@
   .fm-del-btn:disabled { opacity: 0.25; cursor: default; }
   .turn-badge { width: 22px; height: 22px; flex-shrink: 0; border-radius: 4px; color: #fff; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
   .type-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+  .type-dot.sm { width: 7px; height: 7px; }
   .fm-name { font-size: 14px; font-weight: bold; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fm-meta { margin-left: auto; font-size: 12px; color: #666; white-space: nowrap; }
   .fm-meta b { color: #222; font-size: 13px; }
@@ -53,17 +54,18 @@
   .fm-restore-item:active { background: #e8f1fb; }
   .fm-restore-plus { color: #1976d2; font-weight: 900; font-size: 15px; width: 18px; text-align: center; }
 
-  /* 技2カード（同消費まとめ＋同エナジー技1まとめ対応） */
+  /* 技2カード（同消費まとめ＋同エナジー技1まとめ＋タイプ色●） */
   .cm-card { border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 10px; background: #fff; }
   .cm-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #f7f7f7; border-bottom: 1px solid #ebebeb; }
   .cm-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: 1; min-width: 0; }
   .cm-name-item { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: bold; color: #222; white-space: nowrap; }
   .cm-cost { margin-left: auto; font-size: 12px; color: #666; font-weight: bold; white-space: nowrap; flex-shrink: 0; }
 
-  .cm-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-bottom: 1px solid #f0f0f0; }
+  .cm-row { display: flex; align-items: center; gap: 7px; padding: 9px 9px; border-bottom: 1px solid #f0f0f0; }
   .cm-row:last-child { border-bottom: none; }
-  .cm-fm-names { width: 96px; flex-shrink: 0; font-size: 12.5px; color: #444; line-height: 1.38; }
-  .cm-fm-names div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cm-fm-names { width: 108px; flex-shrink: 0; display: flex; flex-direction: column; gap: 3px; }
+  .cm-fm-item { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .cm-fm-txt { font-size: 12.5px; font-weight: bold; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
   .cnt-circle { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; color: #fff; font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
   .cnt-seq { flex: 1; font-size: 14.5px; font-weight: bold; color: #222; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cnt-seq .low { color: #d32f2f; }
@@ -106,13 +108,6 @@ const TYPE_COLOR = {
   rock: "#a1887f", ghost: "#5e35b1", dragon: "#1976d2", dark: "#455a64",
   steel: "#78909c", fairy: "#f06292"
 };
-
-// 他に実用技1がある場合に初期非表示にする低性能技1（ゴミ技）
-const JUNK_FAST_IDS = new Set([
-  "POUND", "ROCK_SMASH", "CUT", "ZEN_HEADBUTT", "TAKE_DOWN", "LOW_KICK",
-  "IRON_TAIL", "SPLASH", "YAWN", "TRANSFORM", "PRESENT", "PECK", "ACID",
-  "STRUGGLE_BUG", "CHARGE_BEAM", "HIDDEN_POWER"
-]);
 
 // API未登録・ID揺れ対策の日本語技辞書
 const EXTRA_MOVE_JA = {
@@ -437,14 +432,14 @@ function isHiddenPowerId(id) {
   return up === "HIDDEN_POWER" || up.startsWith("HIDDEN_POWER_");
 }
 
+// ゴミ技1の完全自動判定（固定リストなし・数値基準のみ）
 function isJunkFastMove(m) {
   if (!m) return false;
-  const id = (m.id || "").toUpperCase();
-  if (JUNK_FAST_IDS.has(id)) return true;
   const tu = m.tu || 1;
   const dpt = (m.pw || 0) / tu;
   const ept = (m.eg || 0) / tu;
-  return (dpt + ept < 5.75 && dpt < 4.0);
+  const sum = dpt + ept;
+  return sum < 5.749 || (ept < 2.999 && sum <= 6.051);
 }
 
 function getDefaultHiddenFastIds(p) {
@@ -547,7 +542,7 @@ async function loadAllData(force = false) {
       }
     });
 
-    // 全技データ構築（めざめるパワー統一、ウェザーボールはタイプ別維持、威力pwも保持）
+    // 全技データ構築（めざめるパワー統一、ウェザーボールはタイプ別維持）
     const movesMap = {};
     (gm.moves || []).forEach(m => {
       if (!m.moveId) return;
@@ -898,7 +893,10 @@ function renderPokemon() {
         ? c.seq.map(n => n < c.first ? `<span class="low">${n}</span>` : `${n}`).join(" - ")
         : "-";
       const remTxt = c.seq.length ? `1発余${c.rem1}` : "";
-      const fmNamesHtml = fg.moves.map(fm => `<div>${fm.n}</div>`).join("");
+      const fmNamesHtml = fg.moves.map(fm => {
+        const fmCol = TYPE_COLOR[fm.t] || "#666";
+        return `<div class="cm-fm-item"><span class="type-dot sm" style="background:${fmCol};"></span><span class="cm-fm-txt">${fm.n}</span></div>`;
+      }).join("");
       return `
         <div class="cm-row">
           <div class="cm-fm-names">${fmNamesHtml}</div>
