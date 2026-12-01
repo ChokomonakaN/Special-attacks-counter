@@ -97,7 +97,7 @@
 </div>
 
 <script>
-const DATA_KEY = "pogo_cnt_data_v9";
+const DATA_KEY = "pogo_cnt_data_v10";
 const HIST_KEY = "pogo_cnt_hist_v2";
 const HIDDEN_FM_KEY = "pogo_cnt_hidden_fm_v3";
 
@@ -107,6 +107,52 @@ const TYPE_COLOR = {
   ground: "#b8860b", flying: "#5c9ce6", psychic: "#ec407a", bug: "#7cb342",
   rock: "#a1887f", ghost: "#5e35b1", dragon: "#1976d2", dark: "#455a64",
   steel: "#78909c", fairy: "#f06292"
+};
+
+// メガシンカ追加スペシャルアタック(+) 定義
+const MEGA_PLUS_MOVES = {
+  DARK_PULSE_PLUS:    { id: "DARK_PULSE_PLUS",    n: "あくのはどう+",     t: "dark",     tu: 1, pw: 60,  eg: 0, ec: 40 },
+  DYNAMIC_PUNCH_PLUS: { id: "DYNAMIC_PUNCH_PLUS", n: "ばくれつパンチ+",   t: "fighting", tu: 1, pw: 130, eg: 0, ec: 80 },
+  BRICK_BREAK_PLUS:   { id: "BRICK_BREAK_PLUS",   n: "かわらわり+",       t: "fighting", tu: 1, pw: 40,  eg: 0, ec: 35 },
+  SEED_BOMB_PLUS:     { id: "SEED_BOMB_PLUS",     n: "タネばくだん+",     t: "grass",    tu: 1, pw: 60,  eg: 0, ec: 40 },
+  DISCHARGE_PLUS:     { id: "DISCHARGE_PLUS",     n: "ほうでん+",         t: "electric", tu: 1, pw: 50,  eg: 0, ec: 35 },
+  ZAP_CANNON_PLUS:    { id: "ZAP_CANNON_PLUS",    n: "でんじほう+",       t: "electric", tu: 1, pw: 70,  eg: 0, ec: 45 },
+  VOLT_TACKLE_PLUS:   { id: "VOLT_TACKLE_PLUS",   n: "ボルテッカー+",     t: "electric", tu: 1, pw: 65,  eg: 0, ec: 35 },
+  ACID_SPRAY_PLUS:    { id: "ACID_SPRAY_PLUS",    n: "アシッドボム+",     t: "poison",   tu: 1, pw: 20,  eg: 0, ec: 40 },
+  DRILL_PECK_PLUS:    { id: "DRILL_PECK_PLUS",    n: "ドリルくちばし+",   t: "flying",   tu: 1, pw: 60,  eg: 0, ec: 35 },
+  BRAVE_BIRD_PLUS:    { id: "BRAVE_BIRD_PLUS",    n: "ブレイブバード+",   t: "flying",   tu: 1, pw: 70,  eg: 0, ec: 40 },
+  MYSTICAL_FIRE_PLUS: { id: "MYSTICAL_FIRE_PLUS", n: "マジカルフレイム+", t: "fire",     tu: 1, pw: 50,  eg: 0, ec: 40 },
+  SURF_PLUS:          { id: "SURF_PLUS",          n: "なみのり+",         t: "water",    tu: 1, pw: 55,  eg: 0, ec: 35 },
+  LIQUIDATION_PLUS:   { id: "LIQUIDATION_PLUS",   n: "アクアブレイク+",   t: "water",    tu: 1, pw: 55,  eg: 0, ec: 40 },
+  FELL_STINGER_PLUS:  { id: "FELL_STINGER_PLUS",  n: "とどめばり+",       t: "bug",      tu: 1, pw: 40,  eg: 0, ec: 35 },
+  PSYBEAM_PLUS:       { id: "PSYBEAM_PLUS",       n: "サイケこうせん+",   t: "psychic",  tu: 1, pw: 60,  eg: 0, ec: 45 },
+  FUTURE_SIGHT_PLUS:  { id: "FUTURE_SIGHT_PLUS",  n: "みらいよち+",       t: "psychic",  tu: 1, pw: 130, eg: 0, ec: 80 },
+  NIGHT_SHADE_PLUS:   { id: "NIGHT_SHADE_PLUS",   n: "ナイトヘッド+",     t: "ghost",    tu: 1, pw: 55,  eg: 0, ec: 45 },
+  OMINOUS_WIND_PLUS:  { id: "OMINOUS_WIND_PLUS",  n: "あやしいかぜ+",     t: "ghost",    tu: 1, pw: 50,  eg: 0, ec: 40 },
+  OUTRAGE_PLUS:       { id: "OUTRAGE_PLUS",       n: "げきりん+",         t: "dragon",   tu: 1, pw: 80,  eg: 0, ec: 50 },
+  MOONBLAST_PLUS:     { id: "MOONBLAST_PLUS",     n: "ムーンフォース+",   t: "fairy",    tu: 1, pw: 80,  eg: 0, ec: 50 }
+};
+
+// メガシンカする元のポケモン → 追加スペシャルアタック(+)
+const MEGA_PLUS_BY_SPECIES = {
+  chesnaught: ["SEED_BOMB_PLUS"],
+  delphox:    ["MYSTICAL_FIRE_PLUS"],
+  starmie:    ["LIQUIDATION_PLUS"],
+  greninja:   ["SURF_PLUS"],
+  raichu:     ["VOLT_TACKLE_PLUS", "ZAP_CANNON_PLUS"],
+  manectric:  ["DISCHARGE_PLUS"],
+  victreebel: ["ACID_SPRAY_PLUS"],
+  skarmory:   ["DRILL_PECK_PLUS"],
+  staraptor:  ["BRAVE_BIRD_PLUS"],
+  beedrill:   ["FELL_STINGER_PLUS"],
+  dragonite:  ["OUTRAGE_PLUS"],
+  mewtwo:     ["DYNAMIC_PUNCH_PLUS", "FUTURE_SIGHT_PLUS"],
+  falinks:    ["BRICK_BREAK_PLUS"],
+  malamar:    ["PSYBEAM_PLUS"],
+  houndoom:   ["DARK_PULSE_PLUS"],
+  chandelure: ["OMINOUS_WIND_PLUS"],
+  sableye:    ["NIGHT_SHADE_PLUS"],
+  clefable:   ["MOONBLAST_PLUS"]
 };
 
 // API未登録・ID揺れ対策の日本語技辞書
@@ -432,6 +478,7 @@ function normalizeChargedId(id) {
   const up = (id || "").toUpperCase();
   if (up.startsWith("SACRED_FIRE")) return "SACRED_FIRE";
   if (up.startsWith("AEROBLAST")) return "AEROBLAST";
+  if (up === "FUTURESIGHT_PLUS") return "FUTURE_SIGHT_PLUS";
   return id;
 }
 
@@ -480,7 +527,16 @@ let ddRendered = 0;
 function resolveMoveJa(m, apiById, apiByCompact, apiByEn) {
   const mid = (m.moveId || "").toUpperCase();
   if (isHiddenPowerId(mid)) return "めざめるパワー";
+  if (MEGA_PLUS_MOVES[mid]) return MEGA_PLUS_MOVES[mid].n;
   if (EXTRA_MOVE_JA[mid]) return EXTRA_MOVE_JA[mid];
+
+  // 将来追加される未知の _PLUS 技も自動で「日本語名+」に変換
+  if (mid.endsWith("_PLUS") && !mid.startsWith("SACRED_FIRE") && !mid.startsWith("AEROBLAST")) {
+    const baseId = mid.replace(/_PLUS$/, "");
+    const baseName = resolveMoveJa({ moveId: baseId, name: (m.name || "").replace(/\+$/, "").trim() }, apiById, apiByCompact, apiByEn);
+    if (baseName) return baseName + "+";
+  }
+
   if (apiById[mid]) return apiById[mid];
 
   const compact = mid.replace(/_/g, "");
@@ -551,7 +607,7 @@ async function loadAllData(force = false) {
       }
     });
 
-    // 全技データ構築（めざめるパワー統一、+技統合、ウェザーボールはタイプ別維持）
+    // 全技データ構築（めざめるパワー統一、せいなるほのお/エアロブラスト統合、ウェザーボール維持）
     const movesMap = {};
     (gm.moves || []).forEach(m => {
       if (!m.moveId) return;
@@ -583,11 +639,36 @@ async function loadAllData(force = false) {
       };
     });
 
+    // メガシンカ追加スペシャルアタック(+) 定義を補完（gamemaster未登録でも確実に動作）
+    Object.values(MEGA_PLUS_MOVES).forEach(pm => {
+      if (!movesMap[pm.id]) {
+        movesMap[pm.id] = { ...pm };
+      } else {
+        movesMap[pm.id].n = pm.n;
+        if (!movesMap[pm.id].ec) movesMap[pm.id].ec = pm.ec;
+      }
+    });
+
     if (!movesMap["RETURN"]) {
       movesMap["RETURN"] = { id: "RETURN", n: "おんがえし", t: "normal", tu: 1, pw: 130, eg: 0, ec: 70 };
     }
 
-    // 全ポケモンデータ構築（メガシンカ・ゲンシカイキは除外）
+    // PvPoke側のメガシンカエントリにある「_PLUS」技も元のポケモンIDへ自動収集
+    const autoMegaPlusByBase = {};
+    (gm.pokemon || []).forEach(p => {
+      const sid = p.speciesId || "";
+      if (!sid.includes("_mega")) return;
+      const baseSid = sid.replace(/_mega(_[xyz])?$/, "");
+      (Array.isArray(p.chargedMoves) ? p.chargedMoves : []).forEach(mid => {
+        const nid = normalizeChargedId(mid);
+        if (nid.toUpperCase().endsWith("_PLUS")) {
+          if (!autoMegaPlusByBase[baseSid]) autoMegaPlusByBase[baseSid] = [];
+          autoMegaPlusByBase[baseSid].push(nid);
+        }
+      });
+    });
+
+    // 全ポケモンデータ構築（メガシンカ・ゲンシカイキ自体は除外し、元ポケモンに＋技を付与）
     const seen = new Set();
     const list = [];
     (gm.pokemon || []).forEach(p => {
@@ -641,12 +722,30 @@ async function loadAllData(force = false) {
       if (tags.includes("shadoweligible") && !rawCms.includes("RETURN")) {
         rawCms.push("RETURN");
       }
+      // メガシンカする元ポケモンに＋技を付与
+      if (MEGA_PLUS_BY_SPECIES[sid]) {
+        MEGA_PLUS_BY_SPECIES[sid].forEach(pid => rawCms.push(pid));
+      }
+      if (autoMegaPlusByBase[sid]) {
+        autoMegaPlusByBase[sid].forEach(pid => rawCms.push(pid));
+      }
+
+      // 技IDおよび技名での重複を除去
+      const seenCmName = new Set();
+      const dedupCms = [];
+      Array.from(new Set(rawCms)).forEach(cid => {
+        const mv = movesMap[cid];
+        if (!mv) return;
+        if (seenCmName.has(mv.n)) return;
+        seenCmName.add(mv.n);
+        dedupCms.push(cid);
+      });
 
       list.push({
         id: sid,
         n: full,
         fm: unifiedFm,
-        cm: Array.from(new Set(rawCms))
+        cm: dedupCms
       });
     });
 
