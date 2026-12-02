@@ -200,7 +200,7 @@
 </div>
 
 <script>
-const STORAGE_KEY = "pogo_gbl_db_v10";
+const STORAGE_KEY = "pogo_gbl_db_v11";
 const HIST_KEY = "pogo_cnt_hist_v4";
 
 const TYPE_LIST = [
@@ -314,7 +314,18 @@ const EXTRA_MOVE_JA = {
   GUST:"かぜおこし", CHARM:"あまえる", LOCK_ON:"ロックオン", YAWN:"あくび",
   PRESENT:"プレゼント", HIDDEN_POWER:"めざめるパワー", TRANSFORM:"へんしん",
 
-  // ゲージ技（スペル注意・専用技・新規追加技）
+  // ゲージ技（みらいよち・かえんボール・専用技・新規技）
+  FUTURE_SIGHT:"みらいよち", PYRO_BALL:"かえんボール", SNIPE_SHOT:"ねらいうち",
+  SPIRIT_BREAK:"ソウルクラッシュ", STRANGE_STEAM:"ワンダースチーム",
+  APPLE_ACID:"りんごさん", GRAV_APPLE:"Ｇのちから", OVERDRIVE:"オーバードライブ",
+  BODY_PRESS:"ボディプレス", PSYCHO_BOOST:"サイコブースト", DOOM_DESIRE:"はめつのねがい",
+  LAST_RESORT:"とっておき", GLACIAL_LANCE:"ブリザードランス", ASTRAL_BARRAGE:"アストラルビット",
+  WICKED_BLOW:"あんこくきょうだ", SURGING_STRIKES:"すいりゅうれんだ",
+  THUNDEROUS_KICK:"らいめいげり", FIERY_WRATH:"もえあがるいかり", FREEZING_GLARE:"いてつくしせん",
+  EERIE_SPELL:"ぶきみなじゅもん", JUNGLE_HEALING:"ジャングルヒール",
+  EXPANDING_FORCE:"ワイドフォース", RISING_VOLTAGE:"ライジングボルト",
+  GRASSY_GLIDE:"グラススライダー", MISTY_EXPLOSION:"ミストバースト",
+  SCALE_SHOT:"スケイルショット", SHELL_SIDE_ARM:"シェルアームズ",
   SPACIAL_REND:"あくうせつだん", SPATIAL_REND:"あくうせつだん",
   ROAR_OF_TIME:"ときのほうこう", V_CREATE:"Vジェネレート",
   TRAILBLAZE:"くさわけ", CHILLING_WATER:"ひやみず", SWIFT:"スピードスター",
@@ -506,22 +517,30 @@ function isPlusMoveId(id, enName = "") {
   return /_PLUS(_PLUS)?$/i.test(id || "") || /\+$/.test((enName || "").trim());
 }
 
+function toEnKey(name) {
+  return (name || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+}
+
 function resolveMoveJa(id, enName, moveJaMap) {
   if (id.startsWith("HIDDEN_POWER_")) return "めざめるパワー";
   if (moveJaMap[id]) return moveJaMap[id];
+
   const trimmedEn = (enName || "").trim();
+  const enKey = toEnKey(trimmedEn);
+  if (enKey && moveJaMap[enKey]) return moveJaMap[enKey];
+
   if (/_PLUS_PLUS$/i.test(id) || /\+\+$/.test(trimmedEn)) {
     const baseId = id.replace(/_PLUS_PLUS$/i, "");
-    const baseJa = moveJaMap[baseId] || moveJaMap[baseId.replace(/_[A-Z]+$/, "")] || trimmedEn.replace(/\s*\+\+$/, "");
+    const baseEnKey = toEnKey(trimmedEn.replace(/\s*\+\+$/, ""));
+    const baseJa = moveJaMap[baseId] || moveJaMap[baseEnKey] || moveJaMap[baseId.replace(/_[A-Z]+$/, "")] || trimmedEn.replace(/\s*\+\+$/, "");
     return baseJa + "++";
   }
   if (/_PLUS$/i.test(id) || /\+$/.test(trimmedEn)) {
     const baseId = id.replace(/_PLUS$/i, "");
-    const baseJa = moveJaMap[baseId] || moveJaMap[baseId.replace(/_[A-Z]+$/, "")] || trimmedEn.replace(/\s*\+$/, "");
+    const baseEnKey = toEnKey(trimmedEn.replace(/\s*\+$/, ""));
+    const baseJa = moveJaMap[baseId] || moveJaMap[baseEnKey] || moveJaMap[baseId.replace(/_[A-Z]+$/, "")] || trimmedEn.replace(/\s*\+$/, "");
     return baseJa + "+";
   }
-  const cleanSpecial = id.replace(/_(AEGISLASH|SHIELD|BLADE|BLASTOISE|FAST.*)$/i, "");
-  if (moveJaMap[cleanSpecial]) return moveJaMap[cleanSpecial];
   return moveJaMap[id.replace(/_[A-Z]+$/, "")] || trimmedEn || id;
 }
 
@@ -751,6 +770,10 @@ async function loadDatabase(force = false) {
         if (mv && mv.id && mv.names && mv.names.Japanese) {
           const k = mv.id.replace(/_FAST$/, "");
           if (!moveJaMap[k]) moveJaMap[k] = mv.names.Japanese;
+          if (mv.names.English) {
+            const ek = toEnKey(mv.names.English);
+            if (ek && !moveJaMap[ek]) moveJaMap[ek] = mv.names.Japanese;
+          }
         }
       });
     };
@@ -1312,7 +1335,6 @@ function renderMoveTable() {
     </tr>`;
   }
 
-  // 実際にポケモンが覚える技IDだけを抽出（未使用ゴミ技を排除）
   const usedMoveIds = new Set();
   DB.pokes.forEach(p => {
     (p.fm || []).forEach(id => usedMoveIds.add(id));
@@ -1333,7 +1355,6 @@ function renderMoveTable() {
 
     if (mvTab === "fast") {
       if (!m.eg) return;
-      // ギルガルド(シールド)専用の特殊0ダメ技などを除外（正規のあくび・はねるのみ残す）
       if ((m.pw || 0) === 0 && id !== "YAWN" && id !== "SPLASH") return;
       if (mvTypeFilter !== "all" && m.t !== mvTypeFilter) return;
       if (q && !norm(m.n).includes(q)) return;
