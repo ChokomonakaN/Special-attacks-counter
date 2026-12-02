@@ -1284,7 +1284,7 @@ function toggleBuffFilter() {
 }
 
 function setTypeFilter(t) {
-  mvTypeFilter = t;
+  mvTypeFilter = (mvTypeFilter === t && t !== "all") ? "all" : t;
   renderTypeChips();
   renderMoveTable();
 }
