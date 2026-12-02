@@ -954,11 +954,17 @@ function initAfterLoad(statusPrefix = "オフライン対応", isErr = false) {
   const st = document.getElementById("statusTxt");
   st.textContent = isErr ? statusPrefix : `${statusPrefix} (${DB.pokes.length}種 / 更新:${DB.updated})`;
 
+  if (currentId && !validIds.has(currentId)) {
+    currentId = null;
+  }
+  if (!currentId && historyIds.length > 0 && validIds.has(historyIds[0])) {
+    currentId = historyIds[0];
+  }
+
   renderHistory();
-  if (currentId && validIds.has(currentId)) {
+  if (currentId) {
     selectPoke(currentId, false);
   } else {
-    currentId = null;
     document.getElementById("mainCard").innerHTML = "";
   }
 }
