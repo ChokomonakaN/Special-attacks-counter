@@ -43,8 +43,9 @@
   .fast-stats { font-size: 10.5px; color: #555; white-space: nowrap; flex-shrink: 0; letter-spacing: -0.2px; font-variant-numeric: tabular-nums; }
   .fast-stats b { color: #111; }
 
-  /* 非表示の技1復元バー（技1欄のすぐ下） */
+  /* 非表示の技1・技2復元バー */
   .hidden-fast-bar { margin-top: -4px; margin-bottom: 10px; }
+  .hidden-charged-bar { margin-top: -2px; margin-bottom: 10px; }
   .hidden-toggle-btn { background: #f5f5f5; border: 1px dashed #ccc; color: #555; padding: 4px 10px; border-radius: 4px; font-size: 11.5px; cursor: pointer; }
   .hidden-list { display: none; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .hidden-list.open { display: flex; }
@@ -57,6 +58,8 @@
   .charge-head:active { background: #eaeaea; }
   .charge-names { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: 1; min-width: 0; }
   .charge-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: bold; color: #222; }
+  .hide-charge-btn { width: 18px; height: 18px; border-radius: 4px; border: 1px solid #ccc; background: #fff; color: #888; font-size: 11.5px; font-weight: bold; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+  .hide-charge-btn:active { background: #e8e8e8; color: #222; }
   .plus-mark { color: #d32f2f; font-weight: 900; }
   .charge-cost { font-size: 11.5px; color: #555; white-space: nowrap; flex-shrink: 0; }
 
@@ -200,8 +203,10 @@
 </div>
 
 <script>
-const STORAGE_KEY = "pogo_gbl_db_v11";
+const STORAGE_KEY = "pogo_gbl_db_v12";
+const LEGACY_STORAGE_KEYS = ["pogo_gbl_db_v11", "pogo_gbl_db_v10"];
 const HIST_KEY = "pogo_cnt_hist_v4";
+const LEGACY_HIST_KEYS = ["pogo_cnt_hist_v3", "pogo_cnt_hist_v2", "pogo_cnt_hist_v1"];
 
 const TYPE_LIST = [
   ["all","全タイプ"], ["normal","ノーマル"], ["fire","ほのお"], ["water","みず"], ["electric","でんき"],
@@ -464,12 +469,33 @@ function safeSetJson(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
 }
 
+// 履歴の読み込み＆引き継ぎ（アップデート時も消えない・順序を維持）
+function loadHistoryIds() {
+  let list = safeGetJson(HIST_KEY, null);
+  if (!Array.isArray(list)) list = [];
+  let merged = false;
+  LEGACY_HIST_KEYS.forEach(k => {
+    const old = safeGetJson(k, null);
+    if (Array.isArray(old)) {
+      old.forEach(id => {
+        if (typeof id === "string" && id && !list.includes(id)) {
+          list.push(id);
+          merged = true;
+        }
+      });
+    }
+  });
+  list = list.filter(id => typeof id === "string" && id).slice(0, 30);
+  if (merged) safeSetJson(HIST_KEY, list);
+  return list;
+}
+
 let DB = FALLBACK_DB;
 let currentId = null;
 let isLoading = false;
-let historyIds = safeGetJson(HIST_KEY, []);
-if (!Array.isArray(historyIds)) historyIds = [];
+let historyIds = loadHistoryIds();
 let hiddenFastByPoke = {};
+let hiddenChargedByPoke = {};
 
 let ddMatches = [];
 let ddRendered = 0;
@@ -643,7 +669,7 @@ function getFastMovesForPoke(poke) {
   return { visible, hidden };
 }
 
-function getMainChargedGroups(poke) {
+function getChargedDataForPoke(poke) {
   const metaSet = new Set(poke.rc || []);
   const altChargeSet = new Set(poke.ac || []);
   const plusSet = new Set(poke.pm || []);
@@ -667,63 +693,78 @@ function getMainChargedGroups(poke) {
       return { id: mid, m, rawDpe, dpe, isStab, score, isMeta, isAlt, isPlus, isForce };
     }).filter(Boolean);
 
-  if (list.length === 0) return [];
+  if (list.length === 0) return { groups: [], hidden: [], visibleCount: 0 };
 
-  const selected = list.filter(x => x.isMeta || x.isForce);
-  const selectedIds = new Set(selected.map(x => x.id));
+  if (!hiddenChargedByPoke[poke.id]) {
+    const selected = list.filter(x => x.isMeta || x.isForce);
+    const selectedIds = new Set(selected.map(x => x.id));
 
-  const candidates = list
-    .filter(x => !selectedIds.has(x.id) && !x.isPlus && x.id !== "RETURN")
-    .sort((a, b) => (b.isAlt - a.isAlt) || (b.score - a.score));
+    const candidates = list
+      .filter(x => !selectedIds.has(x.id) && !x.isPlus && x.id !== "RETURN")
+      .sort((a, b) => (b.isAlt - a.isAlt) || (b.score - a.score));
 
-  candidates.forEach(x => {
-    if (selected.length >= 5) return;
-    const en = x.m.en;
-    const coveredTypes = new Set(selected.map(s => s.m.t));
-    const isNewType = !coveredTypes.has(x.m.t);
-    const hasBf = Boolean(x.m.bf);
+    candidates.forEach(x => {
+      if (selected.length >= 5) return;
+      const en = x.m.en;
+      const coveredTypes = new Set(selected.map(s => s.m.t));
+      const isNewType = !coveredTypes.has(x.m.t);
+      const hasBf = Boolean(x.m.bf);
 
-    const isViable =
-      x.isAlt ||
-      (en <= 45 && x.dpe >= 1.35) ||
-      (en <= 65 && x.dpe >= 1.55) ||
-      (en <= 60 && hasBf && x.dpe >= 1.15) ||
-      (en <= 70 && x.dpe >= 1.55 && isNewType && coveredTypes.size <= 2);
+      const isViable =
+        x.isAlt ||
+        (en <= 45 && x.dpe >= 1.35) ||
+        (en <= 65 && x.dpe >= 1.55) ||
+        (en <= 60 && hasBf && x.dpe >= 1.15) ||
+        (en <= 70 && x.dpe >= 1.55 && isNewType && coveredTypes.size <= 2);
 
-    if (!isViable) return;
+      if (!isViable) return;
 
-    const isOutclassed = selected.some(s =>
-      s.m.t === x.m.t && (
-        (s.m.en <= en && s.dpe >= x.dpe && !hasBf) ||
-        (s.m.en <= 50 && s.dpe >= 2.0 && en >= 55)
-      )
-    );
-    if (isOutclassed && !x.isAlt) return;
+      const isOutclassed = selected.some(s =>
+        s.m.t === x.m.t && (
+          (s.m.en <= en && s.dpe >= x.dpe && !hasBf) ||
+          (s.m.en <= 50 && s.dpe >= 2.0 && en >= 55)
+        )
+      );
+      if (isOutclassed && !x.isAlt) return;
 
-    selected.push(x);
-    selectedIds.add(x.id);
-  });
+      selected.push(x);
+      selectedIds.add(x.id);
+    });
 
-  if (selected.length === 0) {
-    const fallback = list.filter(x => !x.isPlus && x.id !== "RETURN").sort((a, b) => b.score - a.score).slice(0, 3);
-    selected.push(...(fallback.length ? fallback : list.filter(x => !x.isPlus).slice(0, 2)));
-    selected.forEach(x => selectedIds.add(x.id));
+    if (selected.length === 0) {
+      const fallback = list.filter(x => !x.isPlus && x.id !== "RETURN").sort((a, b) => b.score - a.score).slice(0, 3);
+      selected.push(...(fallback.length ? fallback : list.filter(x => !x.isPlus).slice(0, 2)));
+      selected.forEach(x => selectedIds.add(x.id));
+    }
+
+    list.filter(x => x.isPlus && !selectedIds.has(x.id)).forEach(x => {
+      selected.push(x);
+      selectedIds.add(x.id);
+    });
+
+    const initialHidden = new Set();
+    list.forEach(x => {
+      if (!selectedIds.has(x.id)) initialHidden.add(x.id);
+    });
+    hiddenChargedByPoke[poke.id] = initialHidden;
   }
 
-  list.filter(x => x.isPlus && !selectedIds.has(x.id)).forEach(x => {
-    selected.push(x);
-    selectedIds.add(x.id);
-  });
+  const hiddenSet = hiddenChargedByPoke[poke.id];
+  const visible = list.filter(x => !hiddenSet.has(x.id));
+  const hidden = list
+    .filter(x => hiddenSet.has(x.id))
+    .sort((a, b) => (a.m.en - b.m.en) || (b.score - a.score));
 
-  selected.sort((a, b) => (a.m.en - b.m.en) || (a.isPlus - b.isPlus) || (b.isMeta - a.isMeta) || (b.score - a.score));
+  visible.sort((a, b) => (a.m.en - b.m.en) || (a.isPlus - b.isPlus) || (b.isMeta - a.isMeta) || (b.score - a.score));
 
   const energyMap = new Map();
-  selected.forEach(c => {
+  visible.forEach(c => {
     const en = c.m.en;
     if (!energyMap.has(en)) energyMap.set(en, { en, moves: [c] });
     else energyMap.get(en).moves.push(c);
   });
-  return Array.from(energyMap.values());
+
+  return { groups: Array.from(energyMap.values()), hidden, visibleCount: visible.length };
 }
 
 async function loadDatabase(force = false) {
@@ -732,7 +773,17 @@ async function loadDatabase(force = false) {
   const updateBtn = document.getElementById("updateBtn");
 
   if (!force) {
-    const parsed = safeGetJson(STORAGE_KEY, null);
+    let parsed = safeGetJson(STORAGE_KEY, null);
+    if (!parsed) {
+      for (const k of LEGACY_STORAGE_KEYS) {
+        const legacy = safeGetJson(k, null);
+        if (legacy && Array.isArray(legacy.pokes) && legacy.pokes.length > 300) {
+          parsed = legacy;
+          safeSetJson(STORAGE_KEY, parsed);
+          break;
+        }
+      }
+    }
     if (parsed && Array.isArray(parsed.pokes) && parsed.pokes.length > 300) {
       DB = parsed;
       initAfterLoad("オフライン対応");
@@ -941,9 +992,15 @@ function initAfterLoad(statusPrefix = "オフライン対応", isErr = false) {
   applyPlusMoves();
   DB.pokes = DB.pokes.filter(p => hasUsableMoves(p));
 
+  // アップデート後も履歴が消えないよう、有効IDがある場合のみ欠損除去し順序を保持
   const validIds = new Set(DB.pokes.map(p => p.id));
-  historyIds = historyIds.filter(id => validIds.has(id));
-  safeSetJson(HIST_KEY, historyIds);
+  if (validIds.size > 0) {
+    const filtered = historyIds.filter(id => validIds.has(id));
+    if (filtered.length !== historyIds.length) {
+      historyIds = filtered;
+      safeSetJson(HIST_KEY, historyIds);
+    }
+  }
 
   DB.pokes.forEach(p => {
     p._norm = norm(p.n);
@@ -1086,7 +1143,7 @@ function selectPoke(id, pushHist = true) {
   dropdown.style.display = "none";
   if (pushHist) {
     searchInput.blur();
-    historyIds = [id, ...historyIds.filter(x => x !== id)].slice(0, 20);
+    historyIds = [id, ...historyIds.filter(x => x !== id)].slice(0, 30);
     safeSetJson(HIST_KEY, historyIds);
   }
   renderHistory();
@@ -1106,6 +1163,23 @@ function hideFastMove(e, pokeId, moveId) {
 function restoreFastMove(pokeId, moveId) {
   if (hiddenFastByPoke[pokeId]) {
     hiddenFastByPoke[pokeId].delete(moveId);
+    renderMain();
+  }
+}
+
+function hideChargedMove(e, pokeId, moveId) {
+  e.stopPropagation();
+  const p = DB.pokes.find(x => x.id === pokeId);
+  if (!p) return;
+  const { visibleCount } = getChargedDataForPoke(p);
+  if (visibleCount <= 1) return;
+  hiddenChargedByPoke[pokeId].add(moveId);
+  renderMain();
+}
+
+function restoreChargedMove(pokeId, moveId) {
+  if (hiddenChargedByPoke[pokeId]) {
+    hiddenChargedByPoke[pokeId].delete(moveId);
     renderMain();
   }
 }
@@ -1132,7 +1206,7 @@ function renderMain() {
   }
 
   const { visible: fastList, hidden: hiddenList } = getFastMovesForPoke(p);
-  const chargeGroups = getMainChargedGroups(p);
+  const { groups: chargeGroups, hidden: hiddenChargeList, visibleCount: visChargeCount } = getChargedDataForPoke(p);
 
   // 上部：技1リスト（ターン・DPT・エナジー・EPTを1行表示）
   const fastHtml = fastList.map(f => {
@@ -1177,15 +1251,18 @@ function renderMain() {
     }
   });
 
-  // ゲージ技カード（見出しタップで性能詳細展開・行タップで追撃計算展開）
+  // ゲージ技カード（左側に×ボタン・見出しタップで性能詳細展開・行タップで追撃計算展開）
   const chargeHtml = chargeGroups.map((cg, cIdx) => {
     const secId = `csec_${cIdx}`;
     const uniqTypes = new Set(cg.moves.map(c => c.m.t));
     const badgeCls = uniqTypes.size === 1 ? `cnt-num t-${cg.moves[0].m.t}` : "cnt-num multi";
 
-    const chargeNamesHtml = cg.moves.map(c =>
-      `<span class="charge-chip"><span class="type-dot t-${c.m.t}"></span>${formatMoveNameHtml(c.m.n)}</span>`
-    ).join("");
+    const chargeNamesHtml = cg.moves.map(c => {
+      const delBtn = visChargeCount > 1
+        ? `<button type="button" class="hide-charge-btn" onclick="hideChargedMove(event,'${p.id}','${c.id}')">×</button>`
+        : "";
+      return `<span class="charge-chip">${delBtn}<span class="type-dot t-${c.m.t}"></span>${formatMoveNameHtml(c.m.n)}</span>`;
+    }).join("");
     const chargeLabelPlain = cg.moves.map(c => c.m.n).join(" / ");
 
     const specRowsHtml = cg.moves.map(c => {
@@ -1253,10 +1330,25 @@ function renderMain() {
     `;
   }).join("");
 
+  // 非表示の技2復元エリア（ゲージ技カード一覧の下）
+  const hiddenChargeHtml = hiddenChargeList.length ? `
+    <div class="hidden-charged-bar">
+      <button type="button" class="hidden-toggle-btn" onclick="toggleById('hiddenChargedList','open')">＋ 非表示の技2 (${hiddenChargeList.length})</button>
+      <div id="hiddenChargedList" class="hidden-list">
+        ${hiddenChargeList.map(h => `
+          <button type="button" class="restore-chip" onclick="restoreChargedMove('${p.id}','${h.id}')">
+            <span class="type-dot t-${h.m.t}"></span>${formatMoveNameHtml(h.m.n)} (${h.m.en})
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  ` : "";
+
   document.getElementById("mainCard").innerHTML = `
     <div class="fast-table">${fastHtml}</div>
     ${hiddenHtml}
     ${chargeHtml}
+    ${hiddenChargeHtml}
   `;
 }
 
