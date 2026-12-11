@@ -496,6 +496,8 @@ let isLoading = false;
 let historyIds = loadHistoryIds();
 let hiddenFastByPoke = {};
 let hiddenChargedByPoke = {};
+let hiddenFastOpen = false;
+let hiddenChargedOpen = false;
 
 let ddMatches = [];
 let ddRendered = 0;
@@ -1138,6 +1140,10 @@ function renderHistory() {
 function selectPoke(id, pushHist = true) {
   const p = DB.pokes.find(x => x.id === id);
   if (!p) return;
+  if (id !== currentId) {
+    hiddenFastOpen = false;
+    hiddenChargedOpen = false;
+  }
   currentId = id;
   searchInput.value = p.n;
   dropdown.style.display = "none";
@@ -1184,6 +1190,18 @@ function restoreChargedMove(pokeId, moveId) {
   }
 }
 
+function toggleHiddenList(type) {
+  if (type === "fast") {
+    hiddenFastOpen = !hiddenFastOpen;
+    const el = document.getElementById("hiddenFastList");
+    if (el) el.classList.toggle("open", hiddenFastOpen);
+  } else {
+    hiddenChargedOpen = !hiddenChargedOpen;
+    const el = document.getElementById("hiddenChargedList");
+    if (el) el.classList.toggle("open", hiddenChargedOpen);
+  }
+}
+
 function toggleById(id, cls = "open") {
   const el = document.getElementById(id);
   if (el) el.classList.toggle(cls);
@@ -1208,6 +1226,9 @@ function renderMain() {
   const { visible: fastList, hidden: hiddenList } = getFastMovesForPoke(p);
   const { groups: chargeGroups, hidden: hiddenChargeList, visibleCount: visChargeCount } = getChargedDataForPoke(p);
 
+  if (!hiddenList.length) hiddenFastOpen = false;
+  if (!hiddenChargeList.length) hiddenChargedOpen = false;
+
   // 上部：技1リスト（ターン・DPT・エナジー・EPTを1行表示）
   const fastHtml = fastList.map(f => {
     const dptStr = fmtNum(f.rawDpt, 2);
@@ -1227,8 +1248,8 @@ function renderMain() {
   // 非表示の技1復元エリア（技1欄のすぐ下）
   const hiddenHtml = hiddenList.length ? `
     <div class="hidden-fast-bar">
-      <button type="button" class="hidden-toggle-btn" onclick="toggleById('hiddenFastList','open')">＋ 非表示の技1 (${hiddenList.length})</button>
-      <div id="hiddenFastList" class="hidden-list">
+      <button type="button" class="hidden-toggle-btn" onclick="toggleHiddenList('fast')">＋ 非表示の技1 (${hiddenList.length})</button>
+      <div id="hiddenFastList" class="hidden-list${hiddenFastOpen ? " open" : ""}">
         ${hiddenList.map(h => `
           <button type="button" class="restore-chip" onclick="restoreFastMove('${p.id}','${h.id}')">
             <span class="type-dot t-${h.m.t}"></span>${h.m.n}
@@ -1333,8 +1354,8 @@ function renderMain() {
   // 非表示の技2復元エリア（ゲージ技カード一覧の下）
   const hiddenChargeHtml = hiddenChargeList.length ? `
     <div class="hidden-charged-bar">
-      <button type="button" class="hidden-toggle-btn" onclick="toggleById('hiddenChargedList','open')">＋ 非表示の技2 (${hiddenChargeList.length})</button>
-      <div id="hiddenChargedList" class="hidden-list">
+      <button type="button" class="hidden-toggle-btn" onclick="toggleHiddenList('charged')">＋ 非表示の技2 (${hiddenChargeList.length})</button>
+      <div id="hiddenChargedList" class="hidden-list${hiddenChargedOpen ? " open" : ""}">
         ${hiddenChargeList.map(h => `
           <button type="button" class="restore-chip" onclick="restoreChargedMove('${p.id}','${h.id}')">
             <span class="type-dot t-${h.m.t}"></span>${formatMoveNameHtml(h.m.n)} (${h.m.en})
