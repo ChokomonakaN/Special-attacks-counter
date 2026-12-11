@@ -207,6 +207,8 @@ const STORAGE_KEY = "pogo_gbl_db_v12";
 const LEGACY_STORAGE_KEYS = ["pogo_gbl_db_v11", "pogo_gbl_db_v10"];
 const HIST_KEY = "pogo_cnt_hist_v4";
 const LEGACY_HIST_KEYS = ["pogo_cnt_hist_v3", "pogo_cnt_hist_v2", "pogo_cnt_hist_v1"];
+const FAST_PREF_KEY = "pogo_gbl_hidden_fm_v1";
+const CHARGED_PREF_KEY = "pogo_gbl_hidden_cm_v1";
 
 const TYPE_LIST = [
   ["all","全タイプ"], ["normal","ノーマル"], ["fire","ほのお"], ["water","みず"], ["electric","でんき"],
@@ -490,10 +492,18 @@ function loadHistoryIds() {
   return list;
 }
 
+// 見えない変更履歴（ポケモンごとの技1・技2表示設定）
+function loadMovePrefs(key) {
+  const obj = safeGetJson(key, {});
+  return (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : {};
+}
+
 let DB = FALLBACK_DB;
 let currentId = null;
 let isLoading = false;
 let historyIds = loadHistoryIds();
+let savedHiddenFast = loadMovePrefs(FAST_PREF_KEY);
+let savedHiddenCharged = loadMovePrefs(CHARGED_PREF_KEY);
 let hiddenFastByPoke = {};
 let hiddenChargedByPoke = {};
 let hiddenFastOpen = false;
@@ -509,6 +519,18 @@ let mvTypeFilter = "all";
 let mvBuffOnly = false;
 let mvSortKey = "sum";
 let mvSortDir = -1;
+
+function saveHiddenFast(pokeId) {
+  if (!hiddenFastByPoke[pokeId]) return;
+  savedHiddenFast[pokeId] = Array.from(hiddenFastByPoke[pokeId]);
+  safeSetJson(FAST_PREF_KEY, savedHiddenFast);
+}
+
+function saveHiddenCharged(pokeId) {
+  if (!hiddenChargedByPoke[pokeId]) return;
+  savedHiddenCharged[pokeId] = Array.from(hiddenChargedByPoke[pokeId]);
+  safeSetJson(CHARGED_PREF_KEY, savedHiddenCharged);
+}
 
 function norm(str) {
   const half = (str || "").replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
@@ -657,12 +679,21 @@ function getFastMovesForPoke(poke) {
   all.sort((a, b) => (b.isCore - a.isCore) || (b.isAlt - a.isAlt) || (b.score - a.score));
 
   if (!hiddenFastByPoke[poke.id]) {
-    const nonJunk = all.filter(x => !x.isJunk);
-    const initialHidden = new Set();
-    if (nonJunk.length > 0) {
-      all.forEach(x => { if (x.isJunk) initialHidden.add(x.id); });
+    if (Object.prototype.hasOwnProperty.call(savedHiddenFast, poke.id) && Array.isArray(savedHiddenFast[poke.id])) {
+      const validIds = new Set(all.map(x => x.id));
+      const restored = new Set(savedHiddenFast[poke.id].filter(id => validIds.has(id)));
+      if (all.length > 0 && restored.size >= all.length) {
+        restored.delete(all[0].id);
+      }
+      hiddenFastByPoke[poke.id] = restored;
+    } else {
+      const nonJunk = all.filter(x => !x.isJunk);
+      const initialHidden = new Set();
+      if (nonJunk.length > 0) {
+        all.forEach(x => { if (x.isJunk) initialHidden.add(x.id); });
+      }
+      hiddenFastByPoke[poke.id] = initialHidden;
     }
-    hiddenFastByPoke[poke.id] = initialHidden;
   }
 
   const hiddenSet = hiddenFastByPoke[poke.id];
@@ -698,57 +729,66 @@ function getChargedDataForPoke(poke) {
   if (list.length === 0) return { groups: [], hidden: [], visibleCount: 0 };
 
   if (!hiddenChargedByPoke[poke.id]) {
-    const selected = list.filter(x => x.isMeta || x.isForce);
-    const selectedIds = new Set(selected.map(x => x.id));
+    if (Object.prototype.hasOwnProperty.call(savedHiddenCharged, poke.id) && Array.isArray(savedHiddenCharged[poke.id])) {
+      const validIds = new Set(list.map(x => x.id));
+      const restored = new Set(savedHiddenCharged[poke.id].filter(id => validIds.has(id)));
+      if (list.length > 0 && restored.size >= list.length) {
+        restored.delete(list[0].id);
+      }
+      hiddenChargedByPoke[poke.id] = restored;
+    } else {
+      const selected = list.filter(x => x.isMeta || x.isForce);
+      const selectedIds = new Set(selected.map(x => x.id));
 
-    const candidates = list
-      .filter(x => !selectedIds.has(x.id) && !x.isPlus && x.id !== "RETURN")
-      .sort((a, b) => (b.isAlt - a.isAlt) || (b.score - a.score));
+      const candidates = list
+        .filter(x => !selectedIds.has(x.id) && !x.isPlus && x.id !== "RETURN")
+        .sort((a, b) => (b.isAlt - a.isAlt) || (b.score - a.score));
 
-    candidates.forEach(x => {
-      if (selected.length >= 5) return;
-      const en = x.m.en;
-      const coveredTypes = new Set(selected.map(s => s.m.t));
-      const isNewType = !coveredTypes.has(x.m.t);
-      const hasBf = Boolean(x.m.bf);
+      candidates.forEach(x => {
+        if (selected.length >= 5) return;
+        const en = x.m.en;
+        const coveredTypes = new Set(selected.map(s => s.m.t));
+        const isNewType = !coveredTypes.has(x.m.t);
+        const hasBf = Boolean(x.m.bf);
 
-      const isViable =
-        x.isAlt ||
-        (en <= 45 && x.dpe >= 1.35) ||
-        (en <= 65 && x.dpe >= 1.55) ||
-        (en <= 60 && hasBf && x.dpe >= 1.15) ||
-        (en <= 70 && x.dpe >= 1.55 && isNewType && coveredTypes.size <= 2);
+        const isViable =
+          x.isAlt ||
+          (en <= 45 && x.dpe >= 1.35) ||
+          (en <= 65 && x.dpe >= 1.55) ||
+          (en <= 60 && hasBf && x.dpe >= 1.15) ||
+          (en <= 70 && x.dpe >= 1.55 && isNewType && coveredTypes.size <= 2);
 
-      if (!isViable) return;
+        if (!isViable) return;
 
-      const isOutclassed = selected.some(s =>
-        s.m.t === x.m.t && (
-          (s.m.en <= en && s.dpe >= x.dpe && !hasBf) ||
-          (s.m.en <= 50 && s.dpe >= 2.0 && en >= 55)
-        )
-      );
-      if (isOutclassed && !x.isAlt) return;
+        const isOutclassed = selected.some(s =>
+          s.m.t === x.m.t && (
+            (s.m.en <= en && s.dpe >= x.dpe && !hasBf) ||
+            (s.m.en <= 50 && s.dpe >= 2.0 && en >= 55)
+          )
+        );
+        if (isOutclassed && !x.isAlt) return;
 
-      selected.push(x);
-      selectedIds.add(x.id);
-    });
+        selected.push(x);
+        selectedIds.add(x.id);
+      });
 
-    if (selected.length === 0) {
-      const fallback = list.filter(x => !x.isPlus && x.id !== "RETURN").sort((a, b) => b.score - a.score).slice(0, 3);
-      selected.push(...(fallback.length ? fallback : list.filter(x => !x.isPlus).slice(0, 2)));
-      selected.forEach(x => selectedIds.add(x.id));
+      if (selected.length === 0) {
+        const fallback = list.filter(x => !x.isPlus && x.id !== "RETURN").sort((a, b) => b.score - a.score).slice(0, 3);
+        selected.push(...(fallback.length ? fallback : list.filter(x => !x.isPlus).slice(0, 2)));
+        selected.forEach(x => selectedIds.add(x.id));
+      }
+
+      list.filter(x => x.isPlus && !selectedIds.has(x.id)).forEach(x => {
+        selected.push(x);
+        selectedIds.add(x.id);
+      });
+
+      const initialHidden = new Set();
+      list.forEach(x => {
+        if (!selectedIds.has(x.id)) initialHidden.add(x.id);
+      });
+      hiddenChargedByPoke[poke.id] = initialHidden;
     }
-
-    list.filter(x => x.isPlus && !selectedIds.has(x.id)).forEach(x => {
-      selected.push(x);
-      selectedIds.add(x.id);
-    });
-
-    const initialHidden = new Set();
-    list.forEach(x => {
-      if (!selectedIds.has(x.id)) initialHidden.add(x.id);
-    });
-    hiddenChargedByPoke[poke.id] = initialHidden;
   }
 
   const hiddenSet = hiddenChargedByPoke[poke.id];
@@ -993,6 +1033,8 @@ async function loadDatabase(force = false) {
 function initAfterLoad(statusPrefix = "オフライン対応", isErr = false) {
   applyPlusMoves();
   DB.pokes = DB.pokes.filter(p => hasUsableMoves(p));
+  hiddenFastByPoke = {};
+  hiddenChargedByPoke = {};
 
   // アップデート後も履歴が消えないよう、有効IDがある場合のみ欠損除去し順序を保持
   const validIds = new Set(DB.pokes.map(p => p.id));
@@ -1163,12 +1205,17 @@ function hideFastMove(e, pokeId, moveId) {
   const { visible } = getFastMovesForPoke(p);
   if (visible.length <= 1) return;
   hiddenFastByPoke[pokeId].add(moveId);
+  saveHiddenFast(pokeId);
   renderMain();
 }
 
 function restoreFastMove(pokeId, moveId) {
+  const p = DB.pokes.find(x => x.id === pokeId);
+  if (!p) return;
+  getFastMovesForPoke(p);
   if (hiddenFastByPoke[pokeId]) {
     hiddenFastByPoke[pokeId].delete(moveId);
+    saveHiddenFast(pokeId);
     renderMain();
   }
 }
@@ -1180,12 +1227,17 @@ function hideChargedMove(e, pokeId, moveId) {
   const { visibleCount } = getChargedDataForPoke(p);
   if (visibleCount <= 1) return;
   hiddenChargedByPoke[pokeId].add(moveId);
+  saveHiddenCharged(pokeId);
   renderMain();
 }
 
 function restoreChargedMove(pokeId, moveId) {
+  const p = DB.pokes.find(x => x.id === pokeId);
+  if (!p) return;
+  getChargedDataForPoke(p);
   if (hiddenChargedByPoke[pokeId]) {
     hiddenChargedByPoke[pokeId].delete(moveId);
+    saveHiddenCharged(pokeId);
     renderMain();
   }
 }
